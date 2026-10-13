@@ -46,8 +46,7 @@ Asegúrate de contar con las siguientes versiones o superiores instaladas en tu 
 * **Dart SDK:** Version `>= 3.0.0 < 4.0.0` (Viene incluido en el SDK de Flutter).
 * **Git:** Versión reciente para clonar el repositorio.
 * **Android Studio:** Con Android SDK Build-Tools (API Level `21` o superior) y emulador configurado.
-* **VS Code (Opcional):** Con extensiones de **Flutter** y **Dart**.
-
+* **VS Code : El programa se puede ejecutar mediante un dispositivo virtual mediante el framework de flutter
 ---
 
 ## Instalación del Entorno de Desarrollo
