@@ -545,6 +545,7 @@ class _EstadoHojaAgregarComida extends State<_HojaAgregarComida>
     (controller) => controller.dispose(),
   );
   late int _slot = widget.slot;
+  CategoriaAlimento _categoria = CategoriaAlimento.comida;
   final Set<Alimento> _picked = {};
   bool _otherIsSweet = false;
   bool _error = false;
@@ -631,13 +632,70 @@ class _EstadoHojaAgregarComida extends State<_HojaAgregarComida>
           ],
         ),
         const SizedBox(height: 16),
-        const Text('Elige una o varias:', style: TextStyle(fontSize: 18)),
+        Row(
+          children: [
+            Expanded(
+              child: ChoiceChip(
+                key: const Key('salud_cat_bebestibles'),
+                avatar: const Icon(Icons.local_drink_rounded, size: 20),
+                label: const Text(
+                  'Bebestibles',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                ),
+                showCheckmark: false,
+                selected: _categoria == CategoriaAlimento.bebestible,
+                selectedColor: kBlue.withValues(alpha: 0.2),
+                side: BorderSide(
+                  color: _categoria == CategoriaAlimento.bebestible
+                      ? kBlue
+                      : Colors.transparent,
+                  width: 2,
+                ),
+                onSelected: (_) {
+                  HapticFeedback.selectionClick();
+                  setState(() => _categoria = CategoriaAlimento.bebestible);
+                },
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: ChoiceChip(
+                key: const Key('salud_cat_comidas'),
+                avatar: const Icon(Icons.restaurant_rounded, size: 20),
+                label: const Text(
+                  'Comidas',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                ),
+                showCheckmark: false,
+                selected: _categoria == CategoriaAlimento.comida,
+                selectedColor: kGreen.withValues(alpha: 0.2),
+                side: BorderSide(
+                  color: _categoria == CategoriaAlimento.comida
+                      ? kGreen
+                      : Colors.transparent,
+                  width: 2,
+                ),
+                onSelected: (_) {
+                  HapticFeedback.selectionClick();
+                  setState(() => _categoria = CategoriaAlimento.comida);
+                },
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Text(
+          _categoria == CategoriaAlimento.bebestible
+              ? 'Elige tus bebestibles:'
+              : 'Elige tus comidas (saludables o chatarra):',
+          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+        ),
         const SizedBox(height: 8),
         Wrap(
           spacing: 10,
           runSpacing: 10,
           children: [
-            for (final f in foodMenu)
+            for (final f in foodMenu.where((a) => a.categoria == _categoria))
               SizedBox(
                 width: w,
                 child: _FichaAlimento(
@@ -646,7 +704,7 @@ class _EstadoHojaAgregarComida extends State<_HojaAgregarComida>
                   onTap: () => setState(() {
                     if (!_picked.remove(f)) {
                       _picked.add(f);
-                      // Advertencia suave al elegir algo azucarado.
+                      // Advertencia suave al elegir algo azucarado o chatarra.
                       if (f.sweet) {
                         HapticFeedback.heavyImpact();
                       } else {
@@ -783,8 +841,13 @@ class _FichaAlimento extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    food.sweet ? 'Dulce' : 'Saludable',
-                    style: const TextStyle(fontSize: 16),
+                    food.sweet
+                        ? (food.categoria == CategoriaAlimento.bebestible
+                            ? 'Azucarada'
+                            : 'Chatarra / dulce')
+                        : 'Saludable',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 14),
                   ),
                 ],
               ),

@@ -265,27 +265,95 @@ int slotComidaPorHora(DateTime momento) {
   return 3;
 }
 
+enum CategoriaAlimento { bebestible, comida }
+
 class Alimento {
-  const Alimento(this.name, this.icon, this.sweet);
+  const Alimento(
+    this.name,
+    this.icon,
+    this.sweet, {
+    this.categoria = CategoriaAlimento.comida,
+  });
   final String name;
   final IconData icon;
   final bool sweet;
+  final CategoriaAlimento categoria;
 }
 
+/// Menú diario de Mi salud pensado para la rutina real (incluyendo Café
+/// Bienestar de Corporación Apertura para el Mañana), separado en Bebestibles
+/// y Comidas (saludables y chatarra/dulces).
 const foodMenu = [
-  Alimento('Vaso de agua', Icons.water_drop, false),
+  // --- Bebestibles ---
+  Alimento(
+    'Vaso de agua',
+    Icons.water_drop_rounded,
+    false,
+    categoria: CategoriaAlimento.bebestible,
+  ),
+  Alimento(
+    'Té o infusión',
+    Icons.emoji_food_beverage_rounded,
+    false,
+    categoria: CategoriaAlimento.bebestible,
+  ),
+  Alimento(
+    'Café o café con leche',
+    Icons.coffee_rounded,
+    false,
+    categoria: CategoriaAlimento.bebestible,
+  ),
+  Alimento(
+    'Leche o yogur',
+    Icons.local_cafe_rounded,
+    false,
+    categoria: CategoriaAlimento.bebestible,
+  ),
+  Alimento(
+    'Jugo natural',
+    Icons.local_bar_rounded,
+    false,
+    categoria: CategoriaAlimento.bebestible,
+  ),
+  Alimento(
+    'Bebida cola',
+    Icons.local_drink_rounded,
+    true,
+    categoria: CategoriaAlimento.bebestible,
+  ),
+  Alimento(
+    'Jugo en caja',
+    Icons.local_drink_outlined,
+    true,
+    categoria: CategoriaAlimento.bebestible,
+  ),
+  Alimento(
+    'Bebida azucarada',
+    Icons.sports_bar_rounded,
+    true,
+    categoria: CategoriaAlimento.bebestible,
+  ),
+
+  // --- Comidas saludables ---
+  Alimento('Pan con palta', Icons.bakery_dining_rounded, false),
+  Alimento('Pan con queso o huevo', Icons.egg_rounded, false),
+  Alimento('Sándwich saludable', Icons.breakfast_dining_rounded, false),
+  Alimento('Ensalada', Icons.eco_rounded, false),
   Alimento('Fruta', Icons.apple, false),
-  Alimento('Ensalada', Icons.eco, false),
-  Alimento('Pan', Icons.bakery_dining, false),
-  Alimento('Pollo o carne', Icons.set_meal, false),
-  Alimento('Huevo', Icons.egg, false),
-  Alimento('Bebida azucarada', Icons.local_drink, true),
-  Alimento('Jugo en caja', Icons.emoji_food_beverage, true),
-  Alimento('Papas fritas o snack', Icons.fastfood, true),
-  Alimento('Completo o chatarra', Icons.lunch_dining, true),
-  Alimento('Galletas o chocolates', Icons.cookie, true),
-  Alimento('Helado', Icons.icecream, true),
-  Alimento('Torta o pastel', Icons.cake, true),
+  Alimento('Yogur con avena', Icons.rice_bowl_rounded, false),
+  Alimento('Pollo con arroz', Icons.set_meal_rounded, false),
+  Alimento('Plato del día', Icons.restaurant_rounded, false),
+  Alimento('Fideos o legumbres', Icons.ramen_dining_rounded, false),
+
+  // --- Comidas chatarra / dulces ---
+  Alimento('Completo', Icons.lunch_dining_rounded, true),
+  Alimento('Hamburguesa', Icons.fastfood_rounded, true),
+  Alimento('Pizza', Icons.local_pizza_rounded, true),
+  Alimento('Papas fritas o snack', Icons.fastfood_outlined, true),
+  Alimento('Empanada', Icons.bakery_dining_outlined, true),
+  Alimento('Queque o kuchen', Icons.cake_rounded, true),
+  Alimento('Galletas o chocolates', Icons.cookie_rounded, true),
+  Alimento('Helado', Icons.icecream_rounded, true),
 ];
 
 class Comida {
