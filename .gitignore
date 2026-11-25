@@ -46,3 +46,9 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Local agent skills
+.agents/
+.github/hooks/azureSkills*
+skills-lock.json
+
