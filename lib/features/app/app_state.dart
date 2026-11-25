@@ -87,6 +87,7 @@ class EstadoAplicacion extends ChangeNotifier {
     profileImagePath = storage.getString('profileImagePath');
     profileAvatar = storage.getString('profileAvatar') ?? '😊';
     emergencyPhone = storage.getString('emergencyPhone');
+    emergencyContactName = storage.getString('emergencyContactName');
     comunaSeleccionada = storage.getString('comunaSeleccionada') ?? 'providencia';
     final storedBirthday = storage.getString('birthday');
     birthday = storedBirthday == null
@@ -348,9 +349,30 @@ class EstadoAplicacion extends ChangeNotifier {
   String? profileImagePath;
   String profileAvatar = '😊';
   String? emergencyPhone;
+  String? emergencyContactName;
   String comunaSeleccionada = 'providencia';
   String get comuna => comunaSeleccionada;
   TurnoLaboral? workShift;
+
+  void setEmergencyContact({String? name, String? phone}) {
+    final limpioTel = phone?.replaceAll(RegExp(r'[^0-9+]'), '').trim();
+    final limpioNom = name?.trim();
+    emergencyPhone = (limpioTel == null || limpioTel.isEmpty) ? null : limpioTel;
+    emergencyContactName =
+        (limpioNom == null || limpioNom.isEmpty) ? null : limpioNom;
+    if (emergencyPhone == null) {
+      _storage?.remove('emergencyPhone');
+    } else {
+      _storage?.setString('emergencyPhone', emergencyPhone!);
+    }
+    if (emergencyContactName == null) {
+      _storage?.remove('emergencyContactName');
+    } else {
+      _storage?.setString('emergencyContactName', emergencyContactName!);
+    }
+    notifyListeners();
+    actualizarWidgetAndroid();
+  }
 
   void setComuna(String comunaId) {
     comunaSeleccionada = comunaId.toLowerCase().trim();
@@ -425,6 +447,7 @@ class EstadoAplicacion extends ChangeNotifier {
     profileImagePath = null;
     profileAvatar = '😊';
     emergencyPhone = null;
+    emergencyContactName = null;
     workShift = null;
     pin = '';
     pinEnabled = false;

@@ -5,6 +5,7 @@ import '../features/settings/settings_controller.dart';
 import '../core/mixins.dart';
 import '../core/state.dart';
 import '../core/theme.dart';
+import '../services/contactos_service.dart';
 import '../services/voz/tts_service.dart';
 import '../shared/base/base.dart';
 
@@ -183,6 +184,11 @@ class _EstadoPantallaConfiguracion extends State<PantallaConfiguracion>
             _AjustesVoz(velocidadVoz: appState.velocidadVoz),
             const SizedBox(height: 10),
             _MetaAgua(metaVasos: appState.metaVasos),
+            const SizedBox(height: 10),
+            _TarjetaContactoEmergencia(
+              nombre: appState.emergencyContactName,
+              telefono: appState.emergencyPhone,
+            ),
             const SizedBox(height: 20),
             if (!appState.pinEnabled) ...[
               const Icon(Icons.lock_open_rounded, size: 70, color: kBlue),
@@ -572,6 +578,187 @@ class _MetaAgua extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Contacto de emergencia configurable desde Ajustes, con acceso directo a la
+/// lista de contactos guardados del teléfono o ingreso manual.
+class _TarjetaContactoEmergencia extends StatelessWidget {
+  const _TarjetaContactoEmergencia({
+    required this.nombre,
+    required this.telefono,
+  });
+
+  final String? nombre;
+  final String? telefono;
+
+  Future<void> _elegirDeContactos(BuildContext context) async {
+    HapticFeedback.selectionClick();
+    final elegido = await ContactosService.instance.elegirContactoTelefono();
+    if (!context.mounted) return;
+    if (elegido == null) {
+      showNotice(
+        'No se seleccionó ningún contacto. También puedes escribir el número manualmente.',
+        color: kBlue,
+      );
+      return;
+    }
+    appState.setEmergencyContact(
+      name: elegido.nombre.isEmpty ? 'Contacto de emergencia' : elegido.nombre,
+      phone: elegido.telefono,
+    );
+    showNotice(
+      'Contacto guardado: ${elegido.nombre.isNotEmpty ? elegido.nombre : elegido.telefono}',
+      color: kGreen,
+      icon: Icons.contact_phone_rounded,
+    );
+  }
+
+  Future<void> _editarManual(BuildContext context) async {
+    await showSheet<void>(
+      context,
+      _HojaEditarContactoEmergencia(
+        nombreInicial: nombre ?? '',
+        telefonoInicial: telefono ?? '',
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tieneTelefono = telefono != null && telefono!.trim().isNotEmpty;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Row(
+              children: [
+                Icon(Icons.contact_emergency_rounded, size: 30, color: kRed),
+                SizedBox(width: 10),
+                Expanded(
+                  child: NoSplitText(
+                    'Contacto de emergencia',
+                    style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            NoSplitText(
+              tieneTelefono
+                  ? '${nombre != null && nombre!.isNotEmpty ? "$nombre · " : ""}$telefono'
+                  : 'Todavía no tienes un contacto guardado.',
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: tieneTelefono ? FontWeight.w800 : FontWeight.w500,
+              ),
+            ),
+            const SizedBox(height: 10),
+            ResponsiveButtonPair(
+              principal: DebouncedButton(
+                key: const Key('ajustes_elegir_contacto'),
+                texto: 'Elegir de mis contactos',
+                icono: Icons.contacts_rounded,
+                color: kBlue,
+                alTocar: () => _elegirDeContactos(context),
+              ),
+              secundario: DebouncedButton(
+                key: const Key('ajustes_escribir_contacto'),
+                texto: 'Escribir número',
+                icono: Icons.edit_rounded,
+                contorno: true,
+                alTocar: () => _editarManual(context),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _HojaEditarContactoEmergencia extends StatefulWidget {
+  const _HojaEditarContactoEmergencia({
+    required this.nombreInicial,
+    required this.telefonoInicial,
+  });
+
+  final String nombreInicial;
+  final String telefonoInicial;
+
+  @override
+  State<_HojaEditarContactoEmergencia> createState() =>
+      _EstadoHojaEditarContactoEmergencia();
+}
+
+class _EstadoHojaEditarContactoEmergencia
+    extends State<_HojaEditarContactoEmergencia> {
+  late final TextEditingController _nombreCtrl = TextEditingController(
+    text: widget.nombreInicial,
+  );
+  late final TextEditingController _telCtrl = TextEditingController(
+    text: widget.telefonoInicial,
+  );
+
+  @override
+  void dispose() {
+    _nombreCtrl.dispose();
+    _telCtrl.dispose();
+    super.dispose();
+  }
+
+  void _guardar() {
+    final tel = _telCtrl.text.replaceAll(RegExp(r'[^0-9+]'), '').trim();
+    if (tel.length < 3) {
+      showNotice('Escribe un número de teléfono válido.', color: kRed);
+      return;
+    }
+    appState.setEmergencyContact(
+      name: _nombreCtrl.text.trim(),
+      phone: tel,
+    );
+    Navigator.of(context).pop();
+    showNotice('Contacto de emergencia guardado.', color: kGreen);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const TituloHoja('Contacto de emergencia'),
+        TextField(
+          controller: _nombreCtrl,
+          textCapitalization: TextCapitalization.words,
+          style: const TextStyle(fontSize: 18),
+          decoration: const InputDecoration(
+            labelText: 'Nombre (ej: Mamá, Papá, Hermana)',
+            prefixIcon: Icon(Icons.person_rounded),
+          ),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _telCtrl,
+          keyboardType: TextInputType.phone,
+          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+          decoration: const InputDecoration(
+            labelText: 'Teléfono',
+            hintText: '+56912345678',
+            prefixIcon: Icon(Icons.phone_rounded),
+          ),
+        ),
+        const SizedBox(height: 16),
+        BotonGrande(
+          label: 'Guardar contacto',
+          icon: Icons.check_circle_rounded,
+          color: kGreen,
+          onPressed: _guardar,
+        ),
+      ],
     );
   }
 }

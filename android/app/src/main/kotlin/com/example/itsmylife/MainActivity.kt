@@ -1,12 +1,14 @@
 package com.example.itsmylife
 
 import android.Manifest
+import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.provider.ContactsContract
 import android.view.Display
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -22,11 +24,14 @@ class MainActivity : FlutterFragmentActivity() {
     companion object {
         private const val CANAL_SOS = "itsmylife/sos"
         private const val CANAL_DISPLAY = "itsmylife/display"
+        private const val CANAL_CONTACTOS = "itsmylife/contactos"
         private const val CODIGO_PERMISO_LLAMADA = 4201
+        private const val CODIGO_ELEGIR_CONTACTO = 4202
         private const val TOPE_ALTA_FRECUENCIA_HZ = 120.5f
     }
 
     private var preferirAltaFrecuencia: Boolean = true
+    private var resultadoContactoPendiente: MethodChannel.Result? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -76,6 +81,62 @@ class MainActivity : FlutterFragmentActivity() {
                     else -> result.notImplemented()
                 }
             }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CANAL_CONTACTOS)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "elegirContacto" -> {
+                        resultadoContactoPendiente?.success(null)
+                        resultadoContactoPendiente = result
+                        try {
+                            val intent = Intent(
+                                Intent.ACTION_PICK,
+                                ContactsContract.CommonDataKinds.Phone.CONTENT_URI
+                            )
+                            @Suppress("DEPRECATION")
+                            startActivityForResult(intent, CODIGO_ELEGIR_CONTACTO)
+                        } catch (_: Throwable) {
+                            resultadoContactoPendiente = null
+                            result.success(null)
+                        }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == CODIGO_ELEGIR_CONTACTO) {
+            val pendiente = resultadoContactoPendiente
+            resultadoContactoPendiente = null
+            if (resultCode != Activity.RESULT_OK || data?.data == null) {
+                pendiente?.success(null)
+                return
+            }
+            try {
+                val uri = data.data!!
+                val proyeccion = arrayOf(
+                    ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+                    ContactsContract.CommonDataKinds.Phone.NUMBER
+                )
+                contentResolver.query(uri, proyeccion, null, null, null)?.use { cursor ->
+                    if (cursor.moveToFirst()) {
+                        val nombre = cursor.getString(0)?.trim() ?: ""
+                        val numeroCrudo = cursor.getString(1) ?: ""
+                        val numeroLimpio = numeroCrudo.replace(Regex("[^0-9+]"), "")
+                        pendiente?.success(
+                            mapOf("nombre" to nombre, "telefono" to numeroLimpio)
+                        )
+                        return
+                    }
+                }
+                pendiente?.success(null)
+            } catch (_: Throwable) {
+                pendiente?.success(null)
+            }
+        }
     }
 
     private fun obtenerDisplayActivo(): Display? {

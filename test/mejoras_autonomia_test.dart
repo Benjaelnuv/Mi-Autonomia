@@ -317,10 +317,17 @@ void main() {
         await tester.pump();
         expect(appState.accessibilityHighContrast, isTrue);
 
+        // Contacto de emergencia guardado se refleja al instante.
+        appState.setEmergencyContact(name: 'Mamá', phone: '+56 9 1234 5678');
+        await tester.pump();
+        expect(appState.emergencyContactName, 'Mamá');
+        expect(appState.emergencyPhone, '+56912345678');
+
         // Restaura estado por defecto.
         appState.setDarkMode(false);
         appState.setEscalaTexto(1.0);
         appState.setAccessibilityHighContrast(false);
+        appState.setEmergencyContact(name: null, phone: null);
       },
     );
   });

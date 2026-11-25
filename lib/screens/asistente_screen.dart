@@ -238,8 +238,24 @@ class _AsistentePopUpState extends State<AsistentePopUp> {
       }
       if (!mounted) return;
 
+      final pLower = pregunta.toLowerCase();
+      if (pLower.contains('agua') ||
+          pLower.contains('hidrat') ||
+          pLower.contains('sed') ||
+          pLower.contains('litro') ||
+          pLower.contains('vaso')) {
+        await appState.recargarComidasDesdeDisco();
+        if (!mounted) return;
+      }
+
       final respaldoLocal = _respaldoLocal(pregunta, climaConsulta: climaConsulta);
-      if (!_usarInternet) {
+      final esDatoPersonalTiempoReal =
+          _esConsultaDatosLocalesTiempoReal(pregunta);
+      if (esDatoPersonalTiempoReal && respaldoLocal != null) {
+        // Los datos propios del teléfono (calendario, turnos, agua, tareas y
+        // billetera) siempre se responden directo desde appState en tiempo real.
+        respuesta = respaldoLocal;
+      } else if (!_usarInternet) {
         // Modo manual: nada sale del teléfono.
         respuesta = respaldoLocal ?? sinRespuestaManual;
       } else {
@@ -255,6 +271,10 @@ class _AsistentePopUpState extends State<AsistentePopUp> {
                 lower.contains('no tengo esa información') ||
                 lower.contains('no tengo esa informacion') ||
                 lower.contains('no tengo acceso') ||
+                lower.contains('no tengo el registro') ||
+                lower.contains('no tengo registro') ||
+                lower.contains('no puedo acceder') ||
+                lower.contains('no puedo ver') ||
                 lower.contains('no cuento con esa información');
             respuesta = (sinInfoRemota && respaldoLocal != null)
                 ? respaldoLocal
@@ -358,6 +378,28 @@ class _AsistentePopUpState extends State<AsistentePopUp> {
     }
   }
 
+  bool _esConsultaDatosLocalesTiempoReal(String pregunta) {
+    final p = pregunta.toLowerCase();
+    return p.contains('agua') ||
+        p.contains('hidrat') ||
+        p.contains('litro') ||
+        p.contains('vaso') ||
+        p.contains('calendario') ||
+        p.contains('evento') ||
+        p.contains('agenda') ||
+        p.contains('compromiso') ||
+        p.contains('que tengo') ||
+        p.contains('qué tengo') ||
+        p.contains('turno') ||
+        p.contains('trabaj') ||
+        p.contains('laboral') ||
+        p.contains('tarea') ||
+        p.contains('pendiente') ||
+        p.contains('ahorro') ||
+        p.contains('dinero') ||
+        p.contains('billetera');
+  }
+
   /// Respuesta rápida local para cuando la red está lenta o desconectada.
   String? _respaldoLocal(String pregunta, {ClimaModel? climaConsulta}) {
     String? respaldoLocal;
@@ -400,11 +442,20 @@ class _AsistentePopUpState extends State<AsistentePopUp> {
         p.contains('planes') ||
         p.contains('compromiso') ||
         p.contains('que tengo') ||
+        p.contains('qué tengo') ||
         p.contains('actividad')) {
       final hoy = DateTime.now();
+      final hoySinHora = DateTime(hoy.year, hoy.month, hoy.day);
       final evHoy = appState.eventsFor(hoy);
       final turnosHoy = appState.shiftsFor(hoy);
       final feriadoHoy = _feriadoEnFecha(hoy);
+      final proximos = appState.calendarEvents.where((e) {
+        final f = DateTime(e.date.year, e.date.month, e.date.day);
+        return f.isAfter(hoySinHora) &&
+            f.isBefore(hoySinHora.add(const Duration(days: 15)));
+      }).toList()
+        ..sort((a, b) => a.date.compareTo(b.date));
+
       final partes = <String>[];
       if (feriadoHoy != null) {
         partes.add('Hoy es feriado: ${feriadoHoy.titulo}.');
@@ -413,21 +464,24 @@ class _AsistentePopUpState extends State<AsistentePopUp> {
         final listaTurnos = turnosHoy
             .map((t) => '${t.title} (${_rangoHora(t.start, t.end)})')
             .join(', ');
-        partes.add('Tienes turno laboral: $listaTurnos.');
+        partes.add('Hoy tienes turno laboral: $listaTurnos.');
       }
       if (evHoy.isNotEmpty) {
         final lista = evHoy.map((e) {
-          final h = e.time != null
-              ? ' a las ${_horaTexto(e.time!)}'
-              : '';
+          final h = e.time != null ? ' a las ${_horaTexto(e.time!)}' : '';
           return '${e.title}$h';
         }).join(', ');
-        partes.add(
-          'Eventos de hoy: $lista.',
-        );
+        partes.add('Hoy tienes en tu calendario: $lista.');
+      }
+      if (proximos.isNotEmpty) {
+        final listaProx = proximos.take(3).map((e) {
+          final h = e.time != null ? ' (${_horaTexto(e.time!)})' : '';
+          return '${e.title} el ${e.date.day} de ${monthNames[e.date.month - 1]}$h';
+        }).join(', ');
+        partes.add('Próximos eventos: $listaProx.');
       }
       respaldoLocal = partes.isEmpty
-          ? 'Hoy no tienes turnos ni eventos anotados en tu calendario. Tienes el día libre para tus rutinas o descansar.'
+          ? 'No tienes turnos ni eventos anotados en los próximos días. Tienes el día libre para tus rutinas o descansar.'
           : partes.join(' ');
     } else if (p.contains('tarea') || p.contains('pendiente')) {
       final pendientes = appState.tasks.where((tarea) => !tarea.done).toList();
@@ -439,14 +493,28 @@ class _AsistentePopUpState extends State<AsistentePopUp> {
         p.contains('billetera')) {
       respaldoLocal =
           'Tienes ${money(appState.saldoBilletera)} en tu billetera y ${money(appState.totalSaved)} guardados en tus deseos.';
-    } else if (p.contains('agua') || p.contains('hidrat') || p.contains('sed') || p.contains('litro')) {
+    } else if (p.contains('agua') ||
+        p.contains('hidrat') ||
+        p.contains('sed') ||
+        p.contains('litro') ||
+        p.contains('vaso')) {
       final vasos = appState.waterGlassesToday;
       final meta = appState.metaVasos;
-      respaldoLocal = meta > 0 && vasos >= meta
-          ? 'Hoy ya cumpliste tu meta: $vasos vasos de agua. ¡Muy bien!'
-          : meta > 0
-              ? 'Llevas $vasos ${vasos == 1 ? "vaso" : "vasos"} de agua. Tu meta es $meta vasos.'
-              : 'Llevas $vasos ${vasos == 1 ? "vaso" : "vasos"} de agua hoy.';
+      final litros = appState.waterLitersToday.toStringAsFixed(2);
+      if (appState.limiteAguaAlcanzado) {
+        respaldoLocal =
+            'Hoy llevas $vasos vasos de agua ($litros L). Precaución: ya llegaste al límite diario de ${EstadoAplicacion.maxWaterGlasses} vasos, descansa por hoy.';
+      } else if (meta > 0 && vasos >= meta) {
+        respaldoLocal =
+            'Hoy ya cumpliste tu meta: llevas $vasos de $meta vasos de agua ($litros L). ¡Muy bien!';
+      } else if (meta > 0) {
+        final faltan = meta - vasos;
+        respaldoLocal =
+            'Hoy llevas $vasos ${vasos == 1 ? "vaso" : "vasos"} de agua ($litros L). Tu meta es $meta vasos, te faltan $faltan.';
+      } else {
+        respaldoLocal =
+            'Hoy llevas $vasos ${vasos == 1 ? "vaso" : "vasos"} de agua ($litros L).';
+      }
     } else if (p.contains('seguridad') ||
         p.contains('app rara') ||
         p.contains('aplicaci') ||
