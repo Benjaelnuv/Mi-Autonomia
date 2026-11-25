@@ -1,0 +1,383 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:ui' show DartPluginRegistrant;
+
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:home_widget/home_widget.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'config/firebase_options.dart';
+import 'models/clima_model.dart';
+import 'features/pictogramas/pantalla_auxilio_sos.dart';
+import 'screens/alarma_emergente_screen.dart';
+import 'screens/home.dart';
+import 'screens/intro.dart';
+import 'screens/lock.dart';
+import 'screens/register.dart';
+import 'services/agenda_widget_service.dart';
+import 'services/alarma_rutinas_service.dart';
+import 'services/display_refresh_service.dart';
+import 'services/storage_service.dart';
+import 'services/firestore_service.dart';
+import 'services/phone_notification_service.dart';
+import 'shared/widgets/celebracion_logro.dart';
+import 'core/state.dart';
+import 'core/theme.dart';
+
+/// Navegador raíz: permite abrir la alarma o el SOS encima de cualquier
+/// pantalla (incluida la de bloqueo) cuando llega una notificación o se
+/// toca el widget del escritorio.
+final appNavigatorKey = GlobalKey<NavigatorState>();
+
+@pragma('vm:entry-point')
+Future<void> widgetBackgroundCallback(Uri? uri) async {
+  if (uri?.host == 'toggle') {
+    final index = int.tryParse(uri?.queryParameters['index'] ?? '');
+    if (index == null) return;
+
+    try {
+      final rawTitles =
+          await HomeWidget.getWidgetData<String>('widget_pending_titles') ??
+          '[]';
+      final rawDisplays =
+          await HomeWidget.getWidgetData<String>('widget_pending_displays') ??
+          '[]';
+      final rawCompleted =
+          await HomeWidget.getWidgetData<String>('widget_completed_titles') ??
+          '[]';
+
+      final List<dynamic> titles = jsonDecode(rawTitles);
+      final List<dynamic> displays = jsonDecode(rawDisplays);
+      final List<dynamic> completed = jsonDecode(rawCompleted);
+
+      if (index >= 0 && index < titles.length) {
+        completed.add(titles[index]);
+        titles.removeAt(index);
+        if (index < displays.length) displays.removeAt(index);
+
+        await HomeWidget.saveWidgetData<String>(
+          'widget_completed_titles',
+          jsonEncode(completed),
+        );
+        await HomeWidget.saveWidgetData<String>(
+          'widget_pending_titles',
+          jsonEncode(titles),
+        );
+        await HomeWidget.saveWidgetData<String>(
+          'widget_pending_displays',
+          jsonEncode(displays),
+        );
+        await HomeWidget.saveWidgetData<int>(
+          'widget_pending_count',
+          titles.length,
+        );
+
+        await HomeWidget.saveWidgetData<String>(
+          'widget_task_0',
+          displays.isNotEmpty ? displays[0] : '',
+        );
+        await HomeWidget.saveWidgetData<String>(
+          'widget_task_1',
+          displays.length > 1 ? displays[1] : '',
+        );
+        await HomeWidget.saveWidgetData<String>(
+          'widget_task_2',
+          displays.length > 2 ? displays[2] : '',
+        );
+
+        await HomeWidget.updateWidget(androidName: 'AgendaWidgetProvider');
+      }
+    } catch (e) {
+      debugPrint('Error en callback de widget: $e');
+    }
+  }
+}
+
+/// Botones de notificación tocados con la app cerrada o en segundo plano.
+/// Corre en un isolate aparte: no hay `appState` ni pantallas, solo disco.
+@pragma('vm:entry-point')
+void notificationTapBackground(NotificationResponse response) async {
+  DartPluginRegistrant.ensureInitialized();
+  try {
+    if (response.actionId == PhoneNotificationService.accionBeberAgua) {
+      // "¡Sí, tomé agua! 💧": suma el vaso sin obligar a abrir la app.
+      final prefs = await SharedPreferences.getInstance();
+      final vasos = await PhoneNotificationService.registrarVasoEnPreferencias(
+        prefs,
+      );
+      await PhoneNotificationService.instance.mostrarConfirmacionAgua(vasos);
+    } else if (response.actionId == AlarmaRutinasService.accionPosponer) {
+      final datos = DatosAlarma.desdePayload(
+        response.payload,
+        notificationId: response.id,
+      );
+      if (datos != null) await AlarmaRutinasService.instance.posponer(datos);
+    }
+  } catch (e) {
+    debugPrint('Acción de notificación en segundo plano: $e');
+  }
+}
+
+/// Toques en notificaciones con la app abierta (o que la abren).
+void _alResponderNotificacion(NotificationResponse response) {
+  if (response.actionId == PhoneNotificationService.accionBeberAgua) {
+    final meta = appState.registrarVasoDeAgua();
+    final overlay = appNavigatorKey.currentState?.overlay;
+    if (meta && overlay != null) {
+      CelebracionLogro.mostrarEn(overlay, mensaje: '¡Meta de agua lograda!');
+    }
+    return;
+  }
+  final datos = DatosAlarma.desdePayload(
+    response.payload,
+    notificationId: response.id,
+  );
+  if (datos == null) return;
+  if (response.actionId == AlarmaRutinasService.accionPosponer) {
+    unawaited(AlarmaRutinasService.instance.posponer(datos));
+    return;
+  }
+  _abrirAlarma(datos, comenzarDirecto: response.actionId != null);
+}
+
+void _abrirAlarma(DatosAlarma datos, {bool comenzarDirecto = false}) {
+  final navegador = appNavigatorKey.currentState;
+  if (navegador == null) return;
+  if (comenzarDirecto) {
+    unawaited(AlarmaRutinasService.instance.detener(datos.notificationId));
+    navegador.push(
+      MaterialPageRoute<void>(
+        builder: (_) => PantallaPasosRutina(
+          rutinaId: datos.rutinaId,
+          tituloRespaldo: datos.titulo,
+        ),
+      ),
+    );
+    return;
+  }
+  navegador.push(
+    MaterialPageRoute<void>(
+      fullscreenDialog: true,
+      builder: (_) => AlarmaEmergenteScreen(datos: datos),
+    ),
+  );
+}
+
+/// Widget SOS del escritorio. El pictograma de auxilio se abre SIN pedir el
+/// PIN: es una emergencia en la calle (Parte 3.3).
+void _manejarUriWidget(Uri? uri) {
+  if (uri == null || uri.host != 'sos') return;
+  appNavigatorKey.currentState?.push(
+    MaterialPageRoute<void>(
+      fullscreenDialog: true,
+      builder: (_) => const PantallaAuxilioSos(),
+    ),
+  );
+}
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  // Suaviza el muestreo táctil en pantallas de 60 Hz y 120 Hz.
+  GestureBinding.instance.resamplingEnabled = true;
+
+  // Antes de cualquier initialize() del plugin de notificaciones.
+  PhoneNotificationService.instance.configurarRespuestas(
+    alTocar: _alResponderNotificacion,
+    enSegundoPlano: notificationTapBackground,
+  );
+
+  try {
+    HomeWidget.registerInteractivityCallback(widgetBackgroundCallback);
+  } catch (e) {
+    debugPrint('HomeWidget registration: $e');
+  }
+
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  try {
+    await FirestoreService().signInAnonymously();
+  } on FirebaseAuthException catch (error) {
+    debugPrint(
+      'No se pudo iniciar la autenticación anónima '
+      '(${error.code}): ${error.message}',
+    );
+  }
+
+  await appState.configure(await StorageService.create());
+
+  // ¿La app se abrió desde la alarma de una rutina o desde el widget SOS?
+  DatosAlarma? alarmaInicial;
+  var comenzarDirecto = false;
+  final lanzamiento = await PhoneNotificationService.instance
+      .detallesDeLanzamiento();
+  final respuesta = lanzamiento?.notificationResponse;
+  if (lanzamiento?.didNotificationLaunchApp == true && respuesta != null) {
+    alarmaInicial = DatosAlarma.desdePayload(
+      respuesta.payload,
+      notificationId: respuesta.id,
+    );
+    comenzarDirecto = respuesta.actionId == AlarmaRutinasService.accionComenzar;
+  }
+  Uri? uriWidget;
+  try {
+    uriWidget = await HomeWidget.initiallyLaunchedFromHomeWidget();
+  } catch (e) {
+    debugPrint('HomeWidget launch: $e');
+  }
+
+  StreamSubscription<ClimaModel?>? climaNotifSub;
+  String? comunaNotifActual;
+  void suscribirClimaNotificaciones() {
+    final comuna = appState.comuna;
+    if (comuna == comunaNotifActual) return;
+    comunaNotifActual = comuna;
+    climaNotifSub?.cancel();
+    climaNotifSub = FirestoreService().streamClima(comuna).listen((clima) {
+      if (clima != null) {
+        PhoneNotificationService.instance.scheduleWeatherNotifications(clima);
+      }
+    });
+  }
+
+  appState.addListener(() {
+    PhoneNotificationService.instance.scheduleCycleReminder(appState.cycle);
+    suscribirClimaNotificaciones();
+    unawaited(
+      DisplayRefreshService.instance.configurarFrecuencia(
+        preferirAltaFrecuencia: !appState.accessibilityReduceMotion,
+      ),
+    );
+  });
+  unawaited(
+    DisplayRefreshService.instance.configurarFrecuencia(
+      preferirAltaFrecuencia: !appState.accessibilityReduceMotion,
+    ),
+  );
+  PhoneNotificationService.instance.scheduleCycleReminder(appState.cycle);
+  PhoneNotificationService.instance.scheduleWaterReminders();
+  suscribirClimaNotificaciones();
+
+  // Despertador de rutinas: se reprograma cada vez que cambian las rutinas.
+  appState.alCambiarRutinas = AlarmaRutinasService.instance.reprogramarTodas;
+  unawaited(AlarmaRutinasService.instance.reprogramarTodas(appState.routines));
+
+  // Sincronización inicial del widget de Android
+  await AgendaWidgetService.instance.sincronizarDesdeWidget(appState);
+  await AgendaWidgetService.instance.actualizarWidget(appState);
+
+  runApp(
+    AplicacionItsMyLife(
+      alarmaInicial: alarmaInicial,
+      comenzarRutinaDirecto: comenzarDirecto,
+      sosInicial: uriWidget?.host == 'sos',
+    ),
+  );
+}
+
+class AplicacionItsMyLife extends StatefulWidget {
+  const AplicacionItsMyLife({
+    super.key,
+    this.alarmaInicial,
+    this.comenzarRutinaDirecto = false,
+    this.sosInicial = false,
+  });
+
+  final DatosAlarma? alarmaInicial;
+  final bool comenzarRutinaDirecto;
+  final bool sosInicial;
+
+  @override
+  State<AplicacionItsMyLife> createState() => _EstadoAplicacionItsMyLife();
+}
+
+class _EstadoAplicacionItsMyLife extends State<AplicacionItsMyLife>
+    with WidgetsBindingObserver {
+  bool _unlocked = false;
+  late bool _showIntro =
+      widget.alarmaInicial == null && !widget.sosInicial;
+  StreamSubscription<Uri?>? _clicsWidget;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    try {
+      _clicsWidget = HomeWidget.widgetClicked.listen(_manejarUriWidget);
+    } catch (e) {
+      debugPrint('HomeWidget clicks: $e');
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final alarma = widget.alarmaInicial;
+      if (alarma != null) {
+        _abrirAlarma(alarma, comenzarDirecto: widget.comenzarRutinaDirecto);
+      } else if (widget.sosInicial) {
+        _manejarUriWidget(Uri(scheme: 'itsmylife', host: 'sos'));
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _clicsWidget?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      AgendaWidgetService.instance.sincronizarDesdeWidget(appState);
+      // Un vaso pudo anotarse desde la notificación con la app en segundo
+      // plano: se relee el disco para no pisarlo.
+      appState.recargarComidasDesdeDisco();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: appState,
+      builder: (context, _) => MaterialApp(
+        title: "It's my life",
+        debugShowCheckedModeBanner: false,
+        navigatorKey: appNavigatorKey,
+        scaffoldMessengerKey: messengerKey,
+        theme: buildTheme(highContrast: appState.accessibilityHighContrast),
+        darkTheme: buildTheme(
+          dark: true,
+          highContrast: appState.accessibilityHighContrast,
+        ),
+        themeMode: appState.darkMode ? ThemeMode.dark : ThemeMode.light,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            disableAnimations: appState.accessibilityReduceMotion,
+            // Letra del sistema × nivel elegido en Ajustes, máximo 2,0x.
+            textScaler: TextScaler.linear(
+              (MediaQuery.textScalerOf(context).scale(1) * appState.escalaTexto)
+                  .clamp(1.0, 2.0)
+                  .toDouble(),
+            ),
+          ),
+          child: child!,
+        ),
+        home: _showIntro
+            ? PantallaPresentacion(
+                onFinished: () => setState(() => _showIntro = false),
+              )
+            : !appState.registered
+            ? PantallaRegistro(onDone: () => setState(() => _unlocked = true))
+            : !appState.pinEnabled
+            ? PantallaInicio(onLock: () {})
+            : _unlocked
+            ? PantallaInicio(onLock: () => setState(() => _unlocked = false))
+            : PantallaBloqueo(
+                onUnlock: () => setState(() => _unlocked = true),
+                onReset: () => setState(() => _unlocked = false),
+              ),
+      ),
+    );
+  }
+}

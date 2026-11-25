@@ -1,0 +1,327 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:itsmylife/core/state.dart';
+import 'package:itsmylife/features/asistente/acciones_asistente.dart';
+import 'package:itsmylife/features/economia/calculadora_vuelto.dart';
+import 'package:itsmylife/features/economia/hoja_calculadora_vuelto.dart';
+import 'package:itsmylife/features/pictogramas/guia_viaje_metro.dart';
+import 'package:itsmylife/features/pictogramas/pantalla_guia_viaje.dart';
+import 'package:itsmylife/features/salud/remedios_model.dart';
+import 'package:itsmylife/screens/settings.dart';
+import 'package:itsmylife/services/display_refresh_service.dart';
+import 'package:itsmylife/services/storage_service.dart';
+
+void main() {
+  group('Guía de viaje Metro de Santiago', () {
+    test('calcula ruta en una sola línea sin combinaciones', () {
+      final ruta = calcularRutaMetro('Escuela Militar', 'Baquedano');
+      expect(ruta, isNotNull);
+      expect(ruta!.totalCombinaciones, 0);
+      expect(ruta.tramos.length, 1);
+      expect(ruta.tramos.first.linea.id, 'metro_l1');
+      expect(ruta.tramos.first.desde, 'Escuela Militar');
+      expect(ruta.tramos.first.hasta, 'Baquedano');
+      expect(ruta.resumenHablado, contains('Paso 1'));
+    });
+
+    test('calcula ruta con combinación entre Línea 1 y Línea 2', () {
+      final ruta = calcularRutaMetro('Escuela Militar', 'El Llano');
+      expect(ruta, isNotNull);
+      expect(ruta!.totalCombinaciones, 1);
+      expect(ruta.tramos.length, 2);
+      expect(ruta.tramos[0].linea.id, 'metro_l1');
+      expect(ruta.tramos[0].hasta, 'Los Héroes');
+      expect(ruta.tramos[1].linea.id, 'metro_l2');
+      expect(ruta.tramos[1].desde, 'Los Héroes');
+      expect(ruta.tramos[1].hasta, 'El Llano');
+    });
+
+    test('maneja mismo origen y destino', () {
+      final ruta = calcularRutaMetro('Tobalaba', 'Tobalaba');
+      expect(ruta, isNotNull);
+      expect(ruta!.tramos, isEmpty);
+      expect(ruta.totalEstaciones, 0);
+    });
+
+    testWidgets('PantallaGuiaViajeMetro muestra instrucciones paso a paso', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: PantallaGuiaViajeMetro(origenInicial: 'Escuela Militar'),
+        ),
+      );
+      expect(find.text('Cómo llegar en Metro'), findsOneWidget);
+      expect(find.text('Escuela Militar'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('guia_metro_destino')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Baquedano');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(ListTile).first);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('guia_metro_escuchar')), findsOneWidget);
+      expect(find.textContaining('Paso 1'), findsOneWidget);
+    });
+  });
+
+  group('Calculadora visual de vuelto CLP', () {
+    test('desglosa vuelto en billetes y monedas chilenos', () {
+      final res = calcularVueltoClp(precio: 6500, pagado: 10000);
+      expect(res.alcanza, isTrue);
+      expect(res.vuelto, 3500);
+      expect(res.desglose.length, 3);
+      expect(res.desglose[0].denominacion.valor, 2000);
+      expect(res.desglose[0].cantidad, 1);
+      expect(res.desglose[1].denominacion.valor, 1000);
+      expect(res.desglose[1].cantidad, 1);
+      expect(res.desglose[2].denominacion.valor, 500);
+      expect(res.desglose[2].cantidad, 1);
+    });
+
+    test('informa cuando falta dinero', () {
+      final res = calcularVueltoClp(precio: 5000, pagado: 2000);
+      expect(res.alcanza, isFalse);
+      expect(res.falta, 3000);
+      expect(res.explicacionLecturaFacil, contains('faltan'));
+    });
+
+    test('informa pago exacto sin vuelto', () {
+      final res = calcularVueltoClp(precio: 1500, pagado: 1500);
+      expect(res.alcanza, isTrue);
+      expect(res.vuelto, 0);
+      expect(res.explicacionLecturaFacil, contains('justo'));
+    });
+
+    testWidgets('HojaCalculadoraVuelto suma billetes al tocar', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(child: HojaCalculadoraVuelto()),
+          ),
+        ),
+      );
+      await tester.enterText(find.byType(TextField), '3500');
+      await tester.pump();
+      await tester.tap(find.text('+\$5.000'));
+      await tester.pump();
+      expect(find.text('Pagas con: \$5.000'), findsOneWidget);
+      expect(find.textContaining('\$1.500'), findsWidgets);
+    });
+  });
+
+  group('Módulo Mis remedios', () {
+    test('persiste, ordena por hora y registra toma diaria sin duplicar', () async {
+      SharedPreferences.setMockInitialValues({});
+      final storage = await StorageService.create();
+      final almacen = AlmacenRemedios(storage);
+
+      await almacen.agregar(
+        Remedio(id: 'r2', nombre: 'Vitamina D', hora: 20, minuto: 0),
+      );
+      await almacen.agregar(
+        Remedio(id: 'r1', nombre: 'Eutirox', hora: 8, minuto: 30),
+      );
+
+      final cargados = almacen.cargar();
+      expect(cargados.length, 2);
+      expect(cargados.first.nombre, 'Eutirox');
+      expect(cargados.first.tomadoHoy, isFalse);
+
+      final hoy = DateTime(2026, 11, 25);
+      final trasToma = await almacen.alternarTomaHoy('r1', hoy: hoy);
+      expect(trasToma.first.tomadoEnDia(hoy), isTrue);
+      expect(
+        trasToma.first.tomadoEnDia(DateTime(2026, 11, 26)),
+        isFalse,
+      );
+
+      final trasEliminar = await almacen.eliminar('r2');
+      expect(trasEliminar.length, 1);
+    });
+
+    test('tolera JSON corrupto devolviendo lista vacía', () async {
+      SharedPreferences.setMockInitialValues({
+        AlmacenRemedios.clave: '{corrupto',
+      });
+      final storage = await StorageService.create();
+      expect(AlmacenRemedios(storage).cargar(), isEmpty);
+    });
+  });
+
+  group('Acciones directas del Asistente', () {
+    test('detecta registro de agua', () {
+      final a1 = detectarAccionAsistente('Anota que tomé agua');
+      expect(a1, isA<AccionAgregarAgua>());
+      expect((a1! as AccionAgregarAgua).vasos, 1);
+
+      final a2 = detectarAccionAsistente('Tomé 2 vasos de agua');
+      expect(a2, isA<AccionAgregarAgua>());
+      expect((a2! as AccionAgregarAgua).vasos, 2);
+    });
+
+    test('no confunde preguntas informativas con acciones', () {
+      expect(
+        detectarAccionAsistente('Dime cuántos vasos de agua tomé hoy'),
+        isNull,
+      );
+      expect(
+        detectarAccionAsistente('¿Cómo voy con mi meta de agua?'),
+        isNull,
+      );
+    });
+
+    test('detecta nueva tarea con hora', () {
+      final accion = detectarAccionAsistente(
+        'Agrega tarea comprar pan a las 17:30',
+      );
+      expect(accion, isA<AccionAgregarTarea>());
+      final tarea = accion! as AccionAgregarTarea;
+      expect(tarea.titulo, 'Comprar pan');
+      expect(tarea.hora, const TimeOfDay(hour: 17, minute: 30));
+    });
+
+    test('detecta gasto e ingreso con formato chileno', () {
+      final gasto = detectarAccionAsistente('Gasté 3.000 en colación');
+      expect(gasto, isA<AccionRegistrarGasto>());
+      final g = gasto! as AccionRegistrarGasto;
+      expect(g.monto, 3000);
+      expect(g.motivo, 'Colación');
+
+      final ingreso = detectarAccionAsistente('Recibí 20.000 de sueldo');
+      expect(ingreso, isA<AccionRegistrarIngreso>());
+      final ing = ingreso! as AccionRegistrarIngreso;
+      expect(ing.monto, 20000);
+      expect(ing.motivo, 'Sueldo');
+    });
+
+    test('modularización app_state mantiene métodos de economía y salud', () {
+      final estado = EstadoAplicacion();
+      estado.agregarSueldo(10000, 'Prueba');
+      expect(estado.saldoBilletera, 10000);
+      expect(estado.retirarDinero(3000, 'Pan'), isTrue);
+      expect(estado.saldoBilletera, 7000);
+      estado.registrarVasoDeAgua();
+      expect(estado.waterGlassesToday, 1);
+    });
+  });
+
+  group('Compatibilidad 60 Hz y 120 Hz', () {
+    test('elige 120 Hz en pantallas comerciales 60/120 Hz y 60 Hz al reducir animaciones', () {
+      expect(
+        DisplayRefreshService.elegirFrecuenciaObjetivo(
+          const [60.0, 120.0],
+          preferirAltaFrecuencia: true,
+        ),
+        120.0,
+      );
+      expect(
+        DisplayRefreshService.elegirFrecuenciaObjetivo(
+          const [60.0, 120.0],
+          preferirAltaFrecuencia: false,
+        ),
+        60.0,
+      );
+    });
+
+    test('respeta pantallas de 60 Hz, 90 Hz y topa a 120 Hz en paneles de 144 Hz', () {
+      expect(
+        DisplayRefreshService.elegirFrecuenciaObjetivo(
+          const [60.0],
+          preferirAltaFrecuencia: true,
+        ),
+        60.0,
+      );
+      expect(
+        DisplayRefreshService.elegirFrecuenciaObjetivo(
+          const [60.0, 90.0],
+          preferirAltaFrecuencia: true,
+        ),
+        90.0,
+      );
+      expect(
+        DisplayRefreshService.elegirFrecuenciaObjetivo(
+          const [60.0, 90.0, 120.0, 144.0],
+          preferirAltaFrecuencia: true,
+        ),
+        120.0,
+      );
+    });
+  });
+
+  group('Límite diario de agua y precaución', () {
+    test('activa precaución desde 10 vasos y bloquea al llegar a 12 vasos', () {
+      final estado = EstadoAplicacion();
+      for (var i = 0; i < 9; i++) {
+        estado.registrarVasoDeAgua();
+      }
+      expect(estado.waterGlassesToday, 9);
+      expect(estado.precaucionMuchaAgua, isFalse);
+      expect(estado.limiteAguaAlcanzado, isFalse);
+
+      estado.registrarVasoDeAgua(); // 10
+      expect(estado.precaucionMuchaAgua, isTrue);
+      expect(estado.limiteAguaAlcanzado, isFalse);
+
+      estado.registrarVasoDeAgua(); // 11
+      estado.registrarVasoDeAgua(); // 12
+      expect(estado.waterGlassesToday, EstadoAplicacion.maxWaterGlasses);
+      expect(estado.limiteAguaAlcanzado, isTrue);
+
+      // Intentos extra no superan el límite seguro de 12 vasos.
+      expect(estado.registrarVasoDeAgua(), isFalse);
+      expect(estado.waterGlassesToday, EstadoAplicacion.maxWaterGlasses);
+    });
+  });
+
+  group('Ajustes reactivos al instante', () {
+    testWidgets(
+      'cambiar modo oscuro, tamaño de letra y alto contraste aplica en el acto',
+      (tester) async {
+        appState.setDarkMode(false);
+        appState.setEscalaTexto(1.0);
+        appState.setAccessibilityHighContrast(false);
+
+        await tester.pumpWidget(
+          ListenableBuilder(
+            listenable: appState,
+            builder: (context, _) => MaterialApp(
+              themeMode: appState.darkMode ? ThemeMode.dark : ThemeMode.light,
+              theme: ThemeData.light(),
+              darkTheme: ThemeData.dark(),
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context).copyWith(
+                  textScaler: TextScaler.linear(appState.escalaTexto),
+                ),
+                child: child!,
+              ),
+              home: const PantallaConfiguracion(),
+            ),
+          ),
+        );
+
+        expect(appState.darkMode, isFalse);
+        await tester.tap(find.text('Modo oscuro'));
+        await tester.pump();
+        expect(appState.darkMode, isTrue);
+        expect(find.text('Tema oscuro activado'), findsOneWidget);
+
+        await tester.tap(find.byKey(const Key('escala_Grande')));
+        await tester.pump();
+        expect(appState.escalaTexto, 1.35);
+
+        await tester.tap(find.text('Colores con más contraste'));
+        await tester.pump();
+        expect(appState.accessibilityHighContrast, isTrue);
+
+        // Restaura estado por defecto.
+        appState.setDarkMode(false);
+        appState.setEscalaTexto(1.0);
+        appState.setAccessibilityHighContrast(false);
+      },
+    );
+  });
+}

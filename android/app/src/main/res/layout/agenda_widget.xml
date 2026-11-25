@@ -1,0 +1,234 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget "Mis tareas" 4×2. Los IDs los usa AgendaWidgetProvider.kt:
+     no cambiarlos. Letra ≥ 16 sp, contraste ≥ 7:1, sin cortar palabras
+     (hyphenationFrequency="none"). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_background"
+    android:orientation="vertical"
+    android:padding="14dp">
+
+    <LinearLayout
+        android:id="@+id/widget_header"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:minHeight="48dp"
+        android:orientation="horizontal"
+        android:paddingBottom="8dp">
+
+        <TextView
+            android:id="@+id/widget_count"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:includeFontPadding="false"
+            android:text="0"
+            android:textColor="#1B2333"
+            android:textSize="30sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:hyphenationFrequency="none"
+            android:maxLines="2"
+            android:text="Mis tareas"
+            android:textColor="#0D47A1"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/widget_evento"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/badge_calendar_bg"
+            android:ellipsize="end"
+            android:hyphenationFrequency="none"
+            android:maxWidth="170dp"
+            android:maxLines="2"
+            android:paddingStart="10dp"
+            android:paddingTop="6dp"
+            android:paddingEnd="10dp"
+            android:paddingBottom="6dp"
+            android:text="📅 Sin eventos hoy"
+            android:textColor="#1B2333"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Resumen rápido interactivo: +1 agua sin abrir la app y saldo -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingBottom="8dp">
+
+        <TextView
+            android:id="@+id/widget_water_btn"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:background="@drawable/badge_calendar_bg"
+            android:gravity="center"
+            android:hyphenationFrequency="none"
+            android:minHeight="44dp"
+            android:paddingStart="10dp"
+            android:paddingTop="8dp"
+            android:paddingEnd="10dp"
+            android:paddingBottom="8dp"
+            android:text="💧 0/8 (+1)"
+            android:textColor="#0369A1"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/widget_wallet"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/badge_calendar_bg"
+            android:gravity="center"
+            android:hyphenationFrequency="none"
+            android:minHeight="44dp"
+            android:paddingStart="10dp"
+            android:paddingTop="8dp"
+            android:paddingEnd="10dp"
+            android:paddingBottom="8dp"
+            android:text="💰 $0"
+            android:textColor="#14532D"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/widget_empty_message"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:hyphenationFrequency="none"
+        android:paddingTop="16dp"
+        android:paddingBottom="16dp"
+        android:text="¡Muy bien! Hiciste todas tus tareas."
+        android:textColor="#14532D"
+        android:textSize="18sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+
+    <!-- Tarea 1 -->
+    <LinearLayout
+        android:id="@+id/task_row_0"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:minHeight="48dp"
+        android:orientation="horizontal"
+        android:paddingTop="6dp"
+        android:paddingBottom="6dp">
+
+        <ImageView
+            android:id="@+id/task_check_0"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:contentDescription="Marcar tarea como lista"
+            android:src="@drawable/checkbox_circle" />
+
+        <TextView
+            android:id="@+id/task_text_0"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:breakStrategy="simple"
+            android:hyphenationFrequency="none"
+            android:text="Tomar desayuno"
+            android:textColor="#1B2333"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <ImageView
+        android:id="@+id/divider_0"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="#CBD5E1"
+        android:contentDescription="@null" />
+
+    <!-- Tarea 2 -->
+    <LinearLayout
+        android:id="@+id/task_row_1"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:minHeight="48dp"
+        android:orientation="horizontal"
+        android:paddingTop="6dp"
+        android:paddingBottom="6dp">
+
+        <ImageView
+            android:id="@+id/task_check_1"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:contentDescription="Marcar tarea como lista"
+            android:src="@drawable/checkbox_circle" />
+
+        <TextView
+            android:id="@+id/task_text_1"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:breakStrategy="simple"
+            android:hyphenationFrequency="none"
+            android:text="Ordenar mi pieza"
+            android:textColor="#1B2333"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <ImageView
+        android:id="@+id/divider_1"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="#CBD5E1"
+        android:contentDescription="@null" />
+
+    <!-- Tarea 3 -->
+    <LinearLayout
+        android:id="@+id/task_row_2"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:minHeight="48dp"
+        android:orientation="horizontal"
+        android:paddingTop="6dp"
+        android:paddingBottom="6dp">
+
+        <ImageView
+            android:id="@+id/task_check_2"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:contentDescription="Marcar tarea como lista"
+            android:src="@drawable/checkbox_circle" />
+
+        <TextView
+            android:id="@+id/task_text_2"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:breakStrategy="simple"
+            android:hyphenationFrequency="none"
+            android:text="Tomar mis remedios"
+            android:textColor="#1B2333"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+</LinearLayout>

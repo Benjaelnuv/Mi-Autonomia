@@ -1,0 +1,146 @@
+import 'package:flutter/material.dart';
+
+/// Logo de la app (assets/logo.png).
+class LogoAplicacion extends StatelessWidget {
+  const LogoAplicacion({super.key, this.size = 120});
+  final double size;
+
+  @override
+  Widget build(BuildContext context) =>
+      Image.asset('assets/logo.png', width: size, height: size);
+}
+
+/// Moneda "Autonomía" en pixel art. Con [animate] gira (sprite de 5 cuadros,
+/// de frente → de canto → reverso, de ida y vuelta); si no, muestra el frente.
+class SpriteMoneda extends StatefulWidget {
+  const SpriteMoneda({
+    super.key,
+    this.size = 48,
+    this.animate = true,
+    this.loop = true,
+  });
+  final double size;
+  final bool animate;
+  final bool loop;
+
+  @override
+  State<SpriteMoneda> createState() => _EstadoSpriteMoneda();
+}
+
+class _EstadoSpriteMoneda extends State<SpriteMoneda>
+    with SingleTickerProviderStateMixin {
+  static const _frames = 15;
+
+  String _path(int i) =>
+      'assets/coin/coin_spin_${i.toString().padLeft(2, '0')}.png';
+
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.animate) {
+      if (widget.loop) {
+        _c.repeat();
+      } else {
+        _c.forward();
+      }
+    }
+  }
+
+  @override
+  void didUpdateWidget(SpriteMoneda old) {
+    super.didUpdateWidget(old);
+    if (widget.animate && !old.animate) {
+      if (widget.loop) {
+        _c.repeat();
+      } else {
+        _c.forward(from: 0);
+      }
+    }
+    if (!widget.animate && _c.isAnimating) _c.stop();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    for (var i = 0; i < _frames; i++) {
+      precacheImage(AssetImage(_path(i)), context);
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: widget.size,
+      height: widget.size,
+      child: AnimatedBuilder(
+        animation: _c,
+        builder: (context, _) {
+          final i = widget.animate
+              ? widget.loop
+                    ? (_c.value * _frames).floor() % _frames
+                    : (_c.value * (_frames - 1)).round().clamp(0, _frames - 1)
+              : 0;
+          return Image.asset(
+            _path(i),
+            fit: BoxFit.contain,
+            filterQuality: FilterQuality.none,
+            gaplessPlayback: true,
+          );
+        },
+      ),
+    );
+  }
+}
+
+class MarcaInstitucional extends StatelessWidget {
+  const MarcaInstitucional({super.key});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 18, bottom: 4),
+    child: Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 8,
+      children: [
+        Image.asset('assets/logo.png', width: 28, height: 28),
+        Text(
+          'USS × APM',
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w800,
+            color: Theme.of(context).colorScheme.onSurface
+                .withValues(alpha: 0.7),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// SpriteDecorativo en pixel art (`assets/sprites/name.png`).
+class SpriteDecorativo extends StatelessWidget {
+  const SpriteDecorativo(this.name, {super.key, this.size = 40});
+  final String name;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Image.asset(
+    'assets/sprites/$name.png',
+    width: size,
+    height: size,
+    fit: BoxFit.contain,
+    filterQuality: FilterQuality.none,
+  );
+}

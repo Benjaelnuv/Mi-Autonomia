@@ -1,0 +1,112 @@
+rules_version = '2';
+
+// ===============================================================
+// Modelo de Datos Asumido (It's My Life / Mi Autonomía)
+// Proyecto Firebase: its-my-life-proyecto-uss
+// ===============================================================
+//
+// Autenticación:
+//   - La aplicación móvil Flutter utiliza Firebase Anonymous Auth
+//     (FirebaseAuth.instance.signInAnonymously()).
+//   - Todas las colecciones expuestas a clientes móviles son de
+//     SOLO LECTURA. Todas las escrituras (creación, actualización y
+//     eliminación) se realizan exclusivamente desde el backend con
+//     Firebase Admin SDK (que omite estas reglas).
+//   - Ninguna colección almacena PII (información personal identificable).
+//
+// Colección: clima
+// ID de documento: {comunaId} (ej. "providencia", "maipu")
+// Campos:
+//   - comuna: string (requerido) - Nombre de la comuna
+//   - fecha: string (requerido, formato YYYY-MM-DD) - Fecha base del pronóstico
+//   - prob_lluvia: number (requerido) - Probabilidad de lluvia (%)
+//   - temp_max: number (requerido) - Temperatura máxima (°C)
+//   - temp_min: number (requerido) - Temperatura mínima (°C)
+//   - mensaje: string (requerido) - Mensaje predictivo del día
+//   - pronostico: list<map> (opcional) - Pronóstico extendido por día
+//   - actualizado: timestamp (opcional) - Fecha de última actualización
+//
+// Colección: eventos_globales
+// ID de documento: {eventoId}
+// Campos:
+//   - titulo: string (requerido) - Nombre del feriado o evento global
+//   - fecha: timestamp (requerido) - Fecha del evento (usado en orderBy('fecha'))
+//   - tipo: string (requerido) - Categoría del evento (ej. "feriado", "aviso")
+//   - pictograma: string (requerido) - Identificador de ícono/pictograma
+//
+// Colección: actividades
+// ID de documento: {actividadId}
+// Campos:
+//   - titulo: string (requerido) - Título de la actividad recreativa
+//   - descripcion: string (requerido) - Descripción de la actividad
+//   - categoria: string (requerido) - Categoría (ej. "interior", "exterior")
+//   - costo: string (requerido) - Nivel de costo (ej. "gratis", "bajo")
+//   - duracion_min: number (requerido) - Duración estimada en minutos
+//   - verificada: bool (requerido) - Solo documentos con true son visibles
+//
+// Colección: entretenimiento_publico
+// ID de documento: {itemId}
+// Campos:
+//   - Panoramas culturales y de entretenimiento público obtenidos desde
+//     fuentes públicas (Wikipedia / Wikimedia ES).
+//   - verificada: bool (requerido) - Solo documentos con true son visibles
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Funciones Auxiliares
+    // ===============================================================
+
+    // Verifica que el cliente cuente con una sesión válida en Firebase Auth
+    // (incluyendo autenticación anónima de la app móvil).
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Verifica que el documento esté aprobado para su visualización pública
+    // por clientes autenticados. Coincide con where('verificada', isEqualTo: true).
+    function isVerified() {
+      return resource.data.verificada == true;
+    }
+
+    // ===============================================================
+    // Reglas por Colección (Solo lectura para clientes autenticados)
+    // ===============================================================
+
+    // Clima por comuna (lectura por documento o listado para usuarios autenticados).
+    match /clima/{comunaId} {
+      allow read: if isAuthenticated();
+      allow create, update, delete: if false;
+    }
+
+    // Feriados y eventos globales del calendario (consultados con orderBy('fecha')).
+    match /eventos_globales/{eventoId} {
+      allow read: if isAuthenticated();
+      allow create, update, delete: if false;
+    }
+
+    // Actividades recreativas curadas (solo registros verificados).
+    match /actividades/{actividadId} {
+      allow read: if isAuthenticated() && isVerified();
+      allow create, update, delete: if false;
+    }
+
+    // Panoramas culturales y entretenimiento público (solo registros verificados).
+    match /entretenimiento_publico/{itemId} {
+      allow read: if isAuthenticated() && isVerified();
+      allow create, update, delete: if false;
+    }
+
+    // ===============================================================
+    // Regla de Denegación por Defecto
+    // ===============================================================
+    // Bloquea cualquier lectura o escritura en colecciones o subcolecciones
+    // no declaradas explícitamente arriba.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

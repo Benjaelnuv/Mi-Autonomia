@@ -1,70 +1,75 @@
-# Grupo-USS Kirkazo
-Solenme 1 programación avanzada
-Proyecto VCM en compañía con la corporación apertura para el mañana
+# Mi Autonomía (It's My Life)
 
-<div align="center">
+**Mi Autonomía** es una aplicación móvil diseñada para acompañar la vida diaria e independiente de personas jóvenes y adultas con síndrome de Down o discapacidad intelectual, con enfoque en **Lectura Fácil**, accesibilidad cognitiva y trato digno en español de Chile.
 
-#  Mi Autonomia App
+Funciona **sin necesidad de conexión permanente a internet** (*offline-first*), guarda los datos personales de forma privada en el teléfono y ofrece apoyo visual, sonoro (lectura en voz alta) y táctil en cada pantalla.
 
-  <h3>Aplicación Móvil de Apoyo Cognitivo y Gestión Personal</h3>
-
-  <p>
-    Plataforma en Flutter diseñada para apoyar la autonomía diaria de personas con déficit o discapacidad intelectual mediante diseño accesible, pictogramas y arquitectura orientada a eventos.
-  </p>
-
-  <p>
-    <a href="#visión-general">Visión General</a> •
-    <a href="#requisitos-previos">Requisitos</a> •
-    <a href="#instalación-del-entorno-de-desarrollo">Entorno</a> •
-    <a href="#instalación-y-ejecución-del-proyecto">Instalación</a> •
-    <a href="#módulos-y-ejemplos-de-uso">Módulos</a>
-  </p>
-
-  ![Licencia](https://img.shields.io/badge/licencia-MIT-blue.svg)
-  ![Flutter](https://img.shields.io/badge/Flutter-3.10.0%2B-02569B?logo=flutter)
-  ![Dart](https://img.shields.io/badge/Dart-3.0.0%2B-0175C2?logo=dart)
-  ![Estado](https://img.shields.io/badge/Estado-En_Desarrollo-green)
-
-</div>
+> 📖 ¿Buscas una guía paso a paso para aprender a usarla? Revisa el **[Manual de Usuario](MANUAL_USUARIO.md)**.
 
 ---
 
-## Visión General
+## Qué incluye la aplicación
 
-**Mi Autonomia App** es una solución móvil integral orientada a potenciar la independencia cotidiana de personas con déficit o discapacidad intelectual. La aplicación simplifica la complejidad de las tareas organizativas y financieras diarias mediante una interfaz adaptada que integra lectura fácil, iconografía mediante Iconos estandarizados además, un sistema de alto contraste visual y confirmación háptica mediante vibración para cada interacción.
-
-A través de un enfoque desacoplado y reactivo, la plataforma sincroniza el seguimiento de metas financieras, rutinas por bloques horarios, recordatorios en calendario y tareas diarias en un único entorno predecible y seguro.
+| Módulo | Qué permite hacer |
+| :--- | :--- |
+| **Inicio** | Resumen claro del día, clima de tu comuna en Santiago con recomendación literal de vestimenta, acceso rápido al Asistente y navegación a cada módulo. |
+| **Mi día** | Lista de tareas diarias con pictogramas, rutinas paso a paso y despertador con alarma a pantalla completa. |
+| **Mi salud** | Control de hidratación con barra animada, **límite diario seguro (12 vasos / 3,0 L)** y avisos de precaución; registro de 5 comidas diarias (Desayuno, Almuerzo, Once, Cena y Colación) con sprites pixel art; contador de pasos y registro de sueño; módulo **Mis remedios** con horario, foto de la caja y confirmación en 1 toque; y seguimiento privado de **Mi ciclo**. |
+| **Mis ahorros** | Billetera personal con registro de ingresos y gastos, metas de ahorro (**Mis deseos**) con progreso visual, y **Calculadora visual de vuelto en pesos chilenos (CLP)** con billetes y monedas reales. |
+| **Mi calendario** | Agenda mensual con eventos personales, **turnos laborales** (fijos y por fecha), rutinas y feriados oficiales de Chile. |
+| **Mis pictogramas** | Comunicador visual con voz en español de Chile (transporte, comidas típicas chilenas, salud, ayuda) y **Guía paso a paso "Cómo llegar" en el Metro de Santiago** (las 7 líneas, priorizando menos combinaciones). |
+| **Mi tiempo libre** | Panoramas accesibles en Santiago, actividades para casa, mapa con ubicación real y botón de auxilio **SOS** accesible sin PIN. |
+| **Mi asistente** | Asistente interactivo por voz o texto que responde sobre clima, ropa, tareas, calendario, **feriados y turnos laborales**, ahorros y agua; además permite **ejecutar acciones directas con confirmación en 1 toque** (anotar agua, agregar tareas, registrar gastos o ingresos). |
+| **Widgets de Android** | Widget de Agenda y Agua en la pantalla principal (con antispam y límite diario) y Widget SOS 2×2 de acceso inmediato. |
 
 ---
 
-## Requisitos Previos
+## Accesibilidad y diseño inclusivo
 
-Asegúrate de contar con las siguientes versiones o superiores instaladas en tu sistema:
+- **Estándar WCAG 2.2 AA/AAA y SENADIS Chile:** botones grandes (mínimo `48–56 dp`), lenguaje directo en segunda persona, sin términos infantilizantes ni palabras partidas en pantalla.
+- **Ajustes reactivos al instante:** modo oscuro, 3 tamaños de letra (`Normal`, `Grande`, `Muy grande`), alto contraste, reducción de animaciones, lectura automática y velocidad de voz se aplican de inmediato sin cerrar ni reiniciar la app.
+- **Compatibilidad nativa 60 Hz y 120 Hz:** fluida en teléfonos comerciales de 60 Hz, 90 Hz y 120 Hz (LTPO y tasa fija); al activar *"Menos movimiento"* cambia automáticamente a 60 Hz.
+- **Privacidad primero:** el PIN personal se almacena de forma segura en el dispositivo y el modo manual permite usar el asistente 100% sin internet.
 
-* **Sistema Operativo:** Windows 10/11, macOS 12+, o Linux (Ubuntu 20.04+).
-* **Flutter SDK:** Version `>= 3.10.0` (Recomendado: `3.19.0` o superior).
-* **Dart SDK:** Version `>= 3.0.0 < 4.0.0` (Viene incluido en el SDK de Flutter).
-* **Git:** Versión reciente para clonar el repositorio.
-* **Android Studio:** Con Android SDK Build-Tools (API Level `21` o superior) y emulador configurado.
-* **VS Code : El programa se puede ejecutar mediante un dispositivo virtual mediante el framework de flutter
 ---
 
-## Instalación del Entorno de Desarrollo
+## Tecnologías principales
 
-Si no tienes **Flutter** instalado en tu computadora, sigue estos pasos previos:
+- **Flutter 3.47+ / Dart 3.13+** (Android e iOS)
+- **Almacenamiento local:** `shared_preferences` y `flutter_secure_storage`
+- **Voz y accesibilidad:** `flutter_tts` (es-CL) y `speech_to_text`
+- **Notificaciones, sensores y mapas:** `flutter_local_notifications`, `home_widget`, `pedometer`, `geolocator`, `flutter_map`
+- **Servicios en la nube (opcionales con respaldo local):** Firebase (Auth anónimo y Firestore) y Cloudflare Worker para clima y asistencia en línea.
 
-### 1. Descargar e Instalar Flutter SDK
+---
 
-1. Ve al sitio oficial de Flutter: [flutter.dev/docs/get-started/install](https://docs.flutter.dev/get-started/install).
-2. Selecciona tu sistema operativo y descarga el paquete SDK estable (*Stable channel*).
-3. Extrae el archivo zip/tar en una carpeta de tu sistema (ejemplo: `C:\src\flutter` en Windows o `~/development/flutter` en macOS/Linux).
+## Instalación y compilación (desarrolladores)
 
-### 2. Configurar la Variable de Entorno (PATH)
+### Requisitos
+- Flutter SDK `>= 3.47.0`
+- Android Studio / Android SDK (compileSdk `37`) y JDK `17` o `21`
 
-Añade la ruta del ejecutable de Flutter a las variables de entorno de tu sistema operativo para poder usar el comando `flutter` desde cualquier terminal:
+### Ejecutar en desarrollo
+```bash
+flutter pub get
+flutter run
+```
 
-* **Windows:** Agrega `C:\src\flutter\bin` en las Variables de Entorno de Usuario (`Path`).
-* **macOS / Linux:** Añade la siguiente línea a tu archivo `~/.zshrc` o `~/.bashrc`:
-  ```sh
-  export PATH="$PATH:$HOME/development/flutter/bin"
+### Verificar calidad y pruebas automatizadas
+El proyecto cuenta con **400+ pruebas** (unitarias, de widgets y pruebas de caja negra sin desbordes en `320 / 360 / 412 dp` con escalas de texto `1.0x` a `2.0x`):
+```bash
+flutter analyze
+flutter test
+```
 
+### Generar APK de producción (Android)
+```bash
+flutter build apk --release
+```
+El archivo generado queda en `build/app/outputs/flutter-apk/app-release.apk`.
+
+---
+
+## Documentación adicional
+
+- **[Manual de Usuario (Lectura Fácil)](MANUAL_USUARIO.md):** guía paso a paso para personas usuarias, familias y grabación de video tutorial.

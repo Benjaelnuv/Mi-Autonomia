@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "773858304791",
+    "project_id": "its-my-life-proyecto-uss",
+    "storage_bucket": "its-my-life-proyecto-uss.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:773858304791:android:0d62637c5fd979ffa08d52",
+        "android_client_info": {
+          "package_name": "com.example.itsmylife"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBNWnsLUsA4hVrjJ7pSxaxHRpf6aaE7-d8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
