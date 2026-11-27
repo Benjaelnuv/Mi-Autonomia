@@ -17,6 +17,7 @@ import html
 import json
 import os
 import re
+import time
 import unicodedata
 
 import firebase_admin
@@ -39,6 +40,83 @@ GENEROS_JUEGOS_EXCLUIDOS = {
     "horror",
     "moba",
 }
+
+GENEROS_ES = {
+    "strategy": "Estrategia",
+    "card game": "Juego de cartas",
+    "puzzle": "Rompecabezas",
+    "sports": "Deportes",
+    "racing": "Carreras",
+    "social": "Social",
+    "simulation": "Simulación",
+    "adventure": "Aventura",
+    "mmorpg": "Rol en línea",
+    "mmo": "Multijugador",
+    "fantasy": "Fantasía",
+    "sci-fi": "Ciencia ficción",
+    "casual": "Casual",
+}
+
+
+def traducir_a_espanol(texto: str, origen: str = "auto") -> str:
+    """Traduce cualquier título o resumen al español sin requerir API key.
+
+    Usa el endpoint público de Google Translate (`client=gtx`) y como respaldo
+    la API pública gratuita de MyMemory. Si ambos fallan, devuelve el texto
+    original limpio.
+    """
+    limpio = (texto or "").strip()
+    if not limpio:
+        return ""
+
+    # 1) Intento principal: endpoint público de Google Translate (sin API key).
+    try:
+        resp = requests.get(
+            "https://translate.googleapis.com/translate_a/single",
+            params={
+                "client": "gtx",
+                "sl": origen,
+                "tl": "es",
+                "dt": "t",
+                "q": limpio,
+            },
+            headers=HEADERS,
+            timeout=10,
+        )
+        if resp.status_code == 200:
+            data = resp.json()
+            if isinstance(data, list) and data and isinstance(data[0], list):
+                traducido = "".join(
+                    parte[0]
+                    for parte in data[0]
+                    if isinstance(parte, list) and parte and parte[0]
+                ).strip()
+                if traducido:
+                    time.sleep(0.2)
+                    return traducido
+    except Exception as exc:
+        print(f"⚠️ Traductor principal falló: {exc}")
+
+    # 2) Respaldo gratuito sin API key: MyMemory.
+    try:
+        par = f"{'en' if origen == 'auto' else origen}|es"
+        resp = requests.get(
+            "https://api.mymemory.translated.net/get",
+            params={"q": limpio, "langpair": par},
+            headers=HEADERS,
+            timeout=10,
+        )
+        if resp.status_code == 200:
+            traducido = (
+                resp.json().get("responseData", {}).get("translatedText") or ""
+            ).strip()
+            if traducido:
+                time.sleep(0.2)
+                return traducido
+    except Exception as exc:
+        print(f"⚠️ Traductor de respaldo falló: {exc}")
+
+    return limpio
 
 
 def limpiar_html(texto: str, max_len: int = 180) -> str:
@@ -86,11 +164,12 @@ def obtener_peliculas_itunes() -> list[dict]:
                 ms = item.get("trackTimeMillis") or 0
                 duracion = max(60, int(ms // 60000)) if ms else 95
                 genero = (item.get("primaryGenreName") or "Familiar").strip()
-                sinopsis = limpiar_html(
+                sinopsis_cruda = limpiar_html(
                     item.get("shortDescription")
                     or item.get("longDescription")
                     or f"Película de {genero} para ver tranquilo en casa."
                 )
+                sinopsis = traducir_a_espanol(sinopsis_cruda, origen="auto")
                 resultados.append(
                     {
                         "id": f"pelicula-{slugify(titulo)}",
@@ -176,18 +255,22 @@ def obtener_juegos_can_i_play_that() -> list[dict]:
         if resp.status_code != 200:
             return resultados
         for post in resp.json():
-            titulo = limpiar_html(post.get("title", {}).get("rendered", ""), 90)
-            if not titulo:
+            titulo_en = limpiar_html(
+                post.get("title", {}).get("rendered", ""), 90
+            )
+            if not titulo_en:
                 continue
-            resumen = limpiar_html(
+            resumen_en = limpiar_html(
                 post.get("excerpt", {}).get("rendered", ""), 160
             )
+            titulo_es = traducir_a_espanol(titulo_en, origen="en")
+            resumen_es = traducir_a_espanol(resumen_en, origen="en")
             resultados.append(
                 {
                     "id": f"cipt-{post.get('id')}",
-                    "titulo": titulo,
+                    "titulo": titulo_es,
                     "descripcion": (
-                        f"Guía de accesibilidad (Can I Play That?): {resumen}"
+                        f"Guía de accesibilidad (Can I Play That?): {resumen_es}"
                     ),
                     "categoria": "videojuegos",
                     "costo": "bajo",
@@ -223,15 +306,19 @@ def obtener_juegos_freetogame() -> list[dict]:
             titulo = (game.get("title") or "").strip()
             if not titulo:
                 continue
-            desc = limpiar_html(
+            desc_en = limpiar_html(
                 game.get("short_description")
                 or f"Juego gratuito de {genero} para jugar en navegador."
             )
+            genero_es = GENEROS_ES.get(
+                genero.lower(), traducir_a_espanol(genero, origen="en")
+            )
+            desc_es = traducir_a_espanol(desc_en, origen="en")
             resultados.append(
                 {
                     "id": f"juego-ftg-{game.get('id')}",
                     "titulo": titulo,
-                    "descripcion": f"Juego gratuito ({genero}): {desc}",
+                    "descripcion": f"Juego gratuito ({genero_es}): {desc_es}",
                     "categoria": "videojuegos",
                     "costo": "gratis",
                     "duracion_min": 30,
