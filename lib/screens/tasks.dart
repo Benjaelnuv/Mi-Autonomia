@@ -18,11 +18,16 @@ class PantallaTareas extends StatelessWidget {
 }
 
 /// Abre la hoja existente para crear una tarea (la usa "Mi día").
-Future<void> abrirHojaAgregarTarea(BuildContext context) =>
-    showSheet<void>(context, const _HojaAgregarTarea());
+/// Si [fecha] corresponde a un día distinto de hoy, la guarda con su fecha
+/// exacta para que aparezca en ese día (tanto en Mi día como en Mi calendario)
+/// y no en el día actual.
+Future<void> abrirHojaAgregarTarea(BuildContext context, {DateTime? fecha}) =>
+    showSheet<void>(context, _HojaAgregarTarea(fecha: fecha));
 
 class _HojaAgregarTarea extends StatefulWidget {
-  const _HojaAgregarTarea();
+  const _HojaAgregarTarea({this.fecha});
+
+  final DateTime? fecha;
 
   @override
   State<_HojaAgregarTarea> createState() => _EstadoHojaAgregarTarea();
@@ -35,10 +40,21 @@ class _EstadoHojaAgregarTarea extends State<_HojaAgregarTarea>
     (controller) => controller.dispose(),
   );
   PlantillaTarea? _picked;
-  late TimeOfDay _time = TimeOfDay(
-    hour: (TimeOfDay.now().hour + 1) % 24,
-    minute: 0,
-  );
+
+  DateTime get _diaObjetivo {
+    final base = widget.fecha ?? DateTime.now();
+    return DateTime(base.year, base.month, base.day);
+  }
+
+  bool get _esHoy {
+    final now = DateTime.now();
+    final hoy = DateTime(now.year, now.month, now.day);
+    return _diaObjetivo == hoy;
+  }
+
+  late TimeOfDay _time = _esHoy
+      ? TimeOfDay(hour: (TimeOfDay.now().hour + 1) % 24, minute: 0)
+      : const TimeOfDay(hour: 9, minute: 0);
   bool _sinHora = false;
   bool _error = false;
   bool _saving = false;
@@ -66,6 +82,37 @@ class _EstadoHojaAgregarTarea extends State<_HojaAgregarTarea>
     }
     _saving = true;
     final TimeOfDay? time = _sinHora ? null : _time;
+    final dia = _diaObjetivo;
+    final esHoy = _esHoy;
+
+    // Se cierra la hoja antes de esperar permisos o persistencia.
+    Navigator.of(context).pop();
+
+    if (!esHoy) {
+      final evento = await appState.addCalendarEvent(title, dia, time: time);
+      final notificationsScheduled =
+          time == null ||
+          !PhoneNotificationService.instance.isSupported ||
+          await PhoneNotificationService.instance.scheduleCalendarEvents([
+            evento,
+          ]);
+      if (evento.notificationId != null) {
+        await appState.saveLocalEvent(evento);
+      }
+      final nombreDia =
+          '${weekdayNames[dia.weekday - 1]} ${dia.day} de ${monthNames[dia.month - 1]}';
+      showNotice(
+        notificationsScheduled
+            ? '¡Guardado para el $nombreDia!'
+            : 'Guardado para el $nombreDia, pero no se pudo activar la notificación.',
+        color: notificationsScheduled ? kGreen : kRed,
+        icon: notificationsScheduled
+            ? Icons.event_available_rounded
+            : Icons.notifications_off,
+      );
+      return;
+    }
+
     final task = ElementoTarea(
       title: title,
       icon: _picked?.icon ?? Icons.star,
@@ -74,8 +121,6 @@ class _EstadoHojaAgregarTarea extends State<_HojaAgregarTarea>
       time: time,
     );
     ControladorTareas(appState).add(task);
-    // Se cierra la hoja antes de esperar el permiso de notificaciones.
-    Navigator.of(context).pop();
     final notificationsScheduled =
         time == null ||
         !PhoneNotificationService.instance.isSupported ||
@@ -100,6 +145,32 @@ class _EstadoHojaAgregarTarea extends State<_HojaAgregarTarea>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const TituloHoja('¿Qué vas a hacer?'),
+        if (!_esHoy) ...[
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: kBlue.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: kBlue, width: 1.5),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.event_rounded, color: kBlue, size: 22),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Para el ${weekdayNames[_diaObjetivo.weekday - 1]} ${_diaObjetivo.day} de ${monthNames[_diaObjetivo.month - 1]}',
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+        ],
         const Text('Elige una:', style: TextStyle(fontSize: 18)),
         const SizedBox(height: 8),
         Wrap(

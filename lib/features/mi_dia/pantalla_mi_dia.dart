@@ -191,7 +191,7 @@ class _EstadoPantallaMiDia extends State<PantallaMiDia> {
     final eleccion = await showSheet<String>(context, const _HojaAgregar());
     if (!mounted || eleccion == null) return;
     if (eleccion == 'tarea') {
-      await abrirHojaAgregarTarea(context);
+      await abrirHojaAgregarTarea(context, fecha: _seleccionado);
     } else {
       await Navigator.of(context).push(
         MaterialPageRoute<void>(builder: (_) => const PantallaCrearRutina()),
