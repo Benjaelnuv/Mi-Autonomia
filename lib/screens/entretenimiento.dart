@@ -545,9 +545,6 @@ class _PestanaJuegos extends StatelessWidget {
           consejo: 'En modo Creativo no hay monstruos ni apuro. Construye tu casa o ciudad bloque a bloque a tu propio ritmo.',
         ),
         SizedBox(height: 12),
-        // Recomendaciones dinámicas del apartado `entretenimiento_publico` de Firestore.
-        _SeccionEntretenimientoPublico(),
-        SizedBox(height: 12),
         // Catálogo mensual en caché + Firestore (`actividades`: películas,
         // videojuegos accesibles y actividades).
         _SeccionActividadesFirestore(),
