@@ -20,14 +20,42 @@ class EstadoConexion extends ValueNotifier<bool> {
   static bool get _enPruebas =>
       !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
 
+  static const _hostsPrueba = <String>[
+    'dns.google',
+    'cloudflare.com',
+    'google.com',
+  ];
+
   Timer? _timer;
+  int _fallosConsecutivos = 0;
+
+  Future<bool> _haySalidaRed() async {
+    for (final host in _hostsPrueba) {
+      try {
+        final r = await InternetAddress.lookup(
+          host,
+        ).timeout(const Duration(seconds: 5));
+        if (r.isNotEmpty && r.first.rawAddress.isNotEmpty) {
+          return true;
+        }
+      } catch (_) {
+        // Prueba con el siguiente host antes de declarar sin conexión.
+      }
+    }
+    return false;
+  }
 
   Future<void> revisar() async {
-    try {
-      final r = await InternetAddress.lookup('example.com')
-          .timeout(const Duration(seconds: 4));
-      value = r.isNotEmpty && r.first.rawAddress.isNotEmpty;
-    } catch (_) {
+    final ok = await _haySalidaRed();
+    if (ok) {
+      _fallosConsecutivos = 0;
+      value = true;
+      return;
+    }
+    // Exige 2 chequeos fallidos seguidos para evitar falsos "Sin internet"
+    // por microcortes de DNS o al reanudar la app con Wi-Fi/datos activos.
+    _fallosConsecutivos++;
+    if (_fallosConsecutivos >= 2) {
       value = false;
     }
   }

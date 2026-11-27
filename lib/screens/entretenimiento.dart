@@ -682,8 +682,9 @@ class _EstadoSeccionActividadesFirestore
   Widget build(BuildContext context) {
     return StreamBuilder<List<ActividadModel>>(
       stream: _stream,
+      initialData: ActividadesCacheService.datosIniciales,
       builder: (context, snapshot) {
-        final items = snapshot.data ?? const <ActividadModel>[];
+        final items = snapshot.data ?? ActividadesCacheService.datosIniciales;
         if (items.isEmpty) return const SizedBox.shrink();
 
         final filtrados = _filtro == 'todas'

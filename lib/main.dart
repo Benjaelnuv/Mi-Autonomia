@@ -25,6 +25,7 @@ import 'services/display_refresh_service.dart';
 import 'services/storage_service.dart';
 import 'services/firestore_service.dart';
 import 'services/phone_notification_service.dart';
+import 'shared/base/offline_status_banner.dart';
 import 'shared/widgets/celebracion_logro.dart';
 import 'core/state.dart';
 import 'core/theme.dart';
@@ -340,6 +341,7 @@ class _EstadoAplicacionItsMyLife extends State<AplicacionItsMyLife>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      unawaited(EstadoConexion.instancia.revisar());
       AgendaWidgetService.instance.sincronizarDesdeWidget(appState);
       // Un vaso pudo anotarse desde la notificación con la app en segundo
       // plano: se relee el disco para no pisarlo.
