@@ -227,6 +227,101 @@ class _TarjetaSueno extends StatelessWidget {
         final isDark = Theme.of(context).brightness == Brightness.dark;
         const morado = Color(0xFF6D28D9);
 
+        if (durmiendo != null) {
+          final transcurridos = DateTime.now()
+              .difference(durmiendo)
+              .inMinutes
+              .clamp(0, 1440);
+          return Container(
+            key: const Key('salud_modo_sueno_activo'),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFF0F172A), Color(0xFF1E1B4B)],
+              ),
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(
+                color: const Color(0xFF818CF8),
+                width: 2,
+              ),
+            ),
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF312E81),
+                        shape: BoxShape.circle,
+                        border: Border.all(color: const Color(0xFFFDE68A)),
+                      ),
+                      child: const Icon(
+                        Icons.nights_stay_rounded,
+                        color: Color(0xFFFDE68A),
+                        size: 32,
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const NoSplitText(
+                            'Modo sueño activo 🌙',
+                            style: TextStyle(
+                              fontSize: 21,
+                              fontWeight: FontWeight.w900,
+                              color: Colors.white,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          NoSplitText(
+                            'Descansando desde las ${_horaCorta(durmiendo)}'
+                            '${transcurridos > 0 ? " · ${_formatoDuracion(transcurridos)}" : ""}',
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFFC7D2FE),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                const NoSplitText(
+                  'La app está en modo descanso. Que tengas una buena noche; toca el botón cuando despiertes.',
+                  style: TextStyle(
+                    fontSize: 15,
+                    color: Color(0xFFE0E7FF),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                DebouncedButton(
+                  key: const Key('salud_terminar_sueno'),
+                  texto: 'Ya desperté',
+                  icono: Icons.wb_sunny_rounded,
+                  color: const Color(0xFFF59E0B),
+                  colorTexto: const Color(0xFF0F172A),
+                  alTocar: () {
+                    final dormido = appState.finalizarSueno();
+                    showNotice(
+                      '¡Buenos días! Dormiste ${_formatoDuracion(dormido)}.',
+                      color: kGreen,
+                      icon: Icons.wb_sunny_rounded,
+                    );
+                  },
+                ),
+              ],
+            ),
+          );
+        }
+
         return Material(
           color: surfaceColor(context),
           borderRadius: BorderRadius.circular(22),
@@ -262,9 +357,7 @@ class _TarjetaSueno extends StatelessWidget {
                             ),
                           ),
                           NoSplitText(
-                            durmiendo != null
-                                ? 'Descansando desde las ${_horaCorta(durmiendo)}'
-                                : mins > 0
+                            mins > 0
                                 ? 'Último descanso: ${_formatoDuracion(mins)}'
                                 : 'Registra tus horas de descanso.',
                             style: const TextStyle(
@@ -278,64 +371,47 @@ class _TarjetaSueno extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 12),
-                if (durmiendo == null) ...[
-                  DebouncedButton(
-                    key: const Key('salud_iniciar_sueno'),
-                    texto: 'Me voy a dormir',
-                    icono: Icons.nights_stay_rounded,
-                    color: morado,
-                    colorTexto: Colors.white,
-                    alTocar: () {
-                      appState.iniciarSueno();
-                      showNotice(
-                        'Buenas noches. Toca "Ya desperté" al levantarte.',
-                        color: morado,
-                        icon: Icons.bedtime_rounded,
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 10),
-                  const NoSplitText(
-                    'O elige cuántas horas dormiste:',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 6),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final horas in const [6, 7, 8, 9])
-                        ChoiceChip(
-                          label: Text('$horas h'),
-                          selected: mins == horas * 60,
-                          onSelected: (_) {
-                            HapticFeedback.selectionClick();
-                            appState.registrarSuenoManual(horas * 60);
-                            showNotice(
-                              'Descanso anotado: $horas horas.',
-                              color: morado,
-                              icon: Icons.bedtime_rounded,
-                            );
-                          },
-                        ),
-                    ],
-                  ),
-                ] else
-                  DebouncedButton(
-                    key: const Key('salud_terminar_sueno'),
-                    texto: 'Ya desperté',
-                    icono: Icons.wb_sunny_rounded,
-                    color: kGreen,
-                    colorTexto: Colors.white,
-                    alTocar: () {
-                      final dormido = appState.finalizarSueno();
-                      showNotice(
-                        '¡Buenos días! Dormiste ${_formatoDuracion(dormido)}.',
-                        color: kGreen,
-                        icon: Icons.wb_sunny_rounded,
-                      );
-                    },
-                  ),
+                DebouncedButton(
+                  key: const Key('salud_iniciar_sueno'),
+                  texto: 'Me voy a dormir',
+                  icono: Icons.nights_stay_rounded,
+                  color: morado,
+                  colorTexto: Colors.white,
+                  alTocar: () {
+                    appState.iniciarSueno();
+                    showNotice(
+                      'Modo sueño activado 🌙. Toca "Ya desperté" al levantarte.',
+                      color: morado,
+                      icon: Icons.bedtime_rounded,
+                    );
+                  },
+                ),
+                const SizedBox(height: 10),
+                const NoSplitText(
+                  'O elige cuántas horas dormiste:',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final horas in const [6, 7, 8, 9])
+                      ChoiceChip(
+                        label: Text('$horas h'),
+                        selected: mins == horas * 60,
+                        onSelected: (_) {
+                          HapticFeedback.selectionClick();
+                          appState.registrarSuenoManual(horas * 60);
+                          showNotice(
+                            'Descanso anotado: $horas horas.',
+                            color: morado,
+                            icon: Icons.bedtime_rounded,
+                          );
+                        },
+                      ),
+                  ],
+                ),
               ],
             ),
           ),
@@ -447,8 +523,12 @@ class _FichaHorario extends StatelessWidget {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    for (final m in meals)
-                      _ChipComida(meal: m, onLongPress: () => onRemove(m)),
+                    for (final grupo in _agruparComidas(meals))
+                      _ChipComida(
+                        meal: grupo.muestra,
+                        cantidad: grupo.cantidad,
+                        onLongPress: () => onRemove(grupo.muestra),
+                      ),
                   ],
                 ),
               ],
@@ -460,14 +540,39 @@ class _FichaHorario extends StatelessWidget {
   }
 }
 
+/// Agrupa alimentos repetidos (ej: "Vaso de agua ×4") para evitar ruido visual.
+List<({Comida muestra, int cantidad})> _agruparComidas(List<Comida> lista) {
+  final mapa = <String, ({Comida muestra, int cantidad})>{};
+  for (final m in lista) {
+    final clave = '${m.name.trim().toLowerCase()}|${m.sweet}';
+    final previo = mapa[clave];
+    if (previo == null) {
+      mapa[clave] = (muestra: m, cantidad: 1);
+    } else {
+      mapa[clave] = (muestra: m, cantidad: previo.cantidad + 1);
+    }
+  }
+  return mapa.values.toList();
+}
+
 class _ChipComida extends StatelessWidget {
-  const _ChipComida({required this.meal, required this.onLongPress});
+  const _ChipComida({
+    required this.meal,
+    required this.onLongPress,
+    this.cantidad = 1,
+  });
   final Comida meal;
+  final int cantidad;
   final VoidCallback onLongPress;
 
   @override
   Widget build(BuildContext context) {
-    final color = meal.sweet ? kYellow : kGreen;
+    final esAgua = meal.name.toLowerCase().contains('agua');
+    final color = esAgua
+        ? kBlue
+        : meal.sweet
+        ? kYellow
+        : kGreen;
     return Material(
       color: color.withValues(alpha: meal.sweet ? 0.3 : 0.18),
       borderRadius: BorderRadius.circular(16),
@@ -480,18 +585,22 @@ class _ChipComida extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                meal.sweet ? Icons.cookie : Icons.eco,
-                size: 22,
-                color: meal.sweet ? contentColor(context) : kGreen,
+                esAgua
+                    ? Icons.water_drop_rounded
+                    : meal.sweet
+                    ? Icons.cookie
+                    : Icons.eco,
+                size: 20,
+                color: meal.sweet ? contentColor(context) : color,
               ),
               const SizedBox(width: 6),
               Flexible(
                 child: Text(
-                  meal.name,
+                  cantidad > 1 ? '${meal.name} ×$cantidad' : meal.name,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
               ),

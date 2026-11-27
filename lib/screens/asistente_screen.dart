@@ -384,6 +384,8 @@ class _AsistentePopUpState extends State<AsistentePopUp> {
         p.contains('hidrat') ||
         p.contains('litro') ||
         p.contains('vaso') ||
+        p.contains('feriado') ||
+        p.contains('festivo') ||
         p.contains('calendario') ||
         p.contains('evento') ||
         p.contains('agenda') ||
@@ -414,8 +416,6 @@ class _AsistentePopUpState extends State<AsistentePopUp> {
         respaldoLocal =
             'Hoy en $nombreComuna el día está ${clima.mensaje}, con temperatura entre ${clima.tempMin}° y ${clima.tempMax}°. $rec';
       }
-    } else if (p.contains('panorama') || p.contains('actividad')) {
-      respaldoLocal = '¡Hoy es un gran día! Puedes dar un paseo por el parque con amigos, escuchar tu música preferida, dibujar o asistir al taller de la fundación.';
     } else if (p.contains('feriado') || p.contains('festivo')) {
       final hoy = DateTime.now();
       final feriadoHoy = _feriadoEnFecha(hoy);
@@ -442,8 +442,7 @@ class _AsistentePopUpState extends State<AsistentePopUp> {
         p.contains('planes') ||
         p.contains('compromiso') ||
         p.contains('que tengo') ||
-        p.contains('qué tengo') ||
-        p.contains('actividad')) {
+        p.contains('qué tengo')) {
       final hoy = DateTime.now();
       final hoySinHora = DateTime(hoy.year, hoy.month, hoy.day);
       final evHoy = appState.eventsFor(hoy);
@@ -483,6 +482,9 @@ class _AsistentePopUpState extends State<AsistentePopUp> {
       respaldoLocal = partes.isEmpty
           ? 'No tienes turnos ni eventos anotados en los próximos días. Tienes el día libre para tus rutinas o descansar.'
           : partes.join(' ');
+    } else if (p.contains('panorama') || p.contains('actividad')) {
+      respaldoLocal =
+          '¡Hoy es un gran día! Puedes dar un paseo por el parque con amigos, escuchar tu música preferida, dibujar o asistir al taller de la fundación.';
     } else if (p.contains('tarea') || p.contains('pendiente')) {
       final pendientes = appState.tasks.where((tarea) => !tarea.done).toList();
       respaldoLocal = pendientes.isEmpty

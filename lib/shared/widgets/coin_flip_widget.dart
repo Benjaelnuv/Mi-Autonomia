@@ -1,7 +1,6 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../core/state.dart';
 
@@ -33,7 +32,8 @@ class _CoinFlipWidgetState extends State<CoinFlipWidget>
       duration: const Duration(milliseconds: 1400), // Tiempo de vuelo
     );
 
-    // Animación de rotación: 5 medias vueltas (180° x 5) para que cambie de cara
+    // Animación de rotación: 5 medias vueltas (180° x 5) hacia adelante
+    // cambiando de cara de forma natural y siempre al derecho.
     _rotacion = Tween<double>(begin: 0, end: 5 * pi).animate(
       CurvedAnimation(parent: _controller, curve: Curves.easeInOutCubic),
     );
@@ -80,10 +80,12 @@ class _CoinFlipWidgetState extends State<CoinFlipWidget>
     await _controller.forward(from: 0);
     if (!mounted) return;
 
-    // Al terminar el giro, cambiamos la cara objetivo
+    // Al terminar las 5 medias vueltas, fijamos la nueva cara y reiniciamos el
+    // ángulo a 0 para que la moneda nunca quede invertida ni en espejo.
     setState(() {
       _mostrarUSS = !_mostrarUSS;
       _lanzando = false;
+      _controller.value = 0;
     });
 
     HapticFeedback.heavyImpact(); // Vibración al caer en la mesa
@@ -132,14 +134,14 @@ class _CoinFlipWidgetState extends State<CoinFlipWidget>
                   },
                 ),
 
-                // 2. La Moneda girando en el aire
+                // 2. La Moneda girando en el aire (siempre al derecho)
                 AnimatedBuilder(
                   animation: _controller,
                   builder: (context, child) {
                     final anguloActual = _rotacion.value;
-                    // Determinamos qué cara se ve en cada instante del giro
-                    final anguloEfectivo = _mostrarUSS ? anguloActual : (anguloActual + pi);
-                    final esCaraUSS = cos(anguloEfectivo) >= 0;
+                    final fase = cos(anguloActual);
+                    final viendoFrente = fase >= 0;
+                    final caraEsUSS = viendoFrente ? _mostrarUSS : !_mostrarUSS;
 
                     return Transform.translate(
                       offset: Offset(0, _elevacion.value),
@@ -148,19 +150,11 @@ class _CoinFlipWidgetState extends State<CoinFlipWidget>
                         child: Transform(
                           alignment: Alignment.center,
                           transform: Matrix4.identity()
-                            ..setEntry(3, 2, 0.0015) // Perspectiva 3D
-                            ..rotateY(anguloEfectivo),
-                          child: Container(
-                            width: widget.diametro,
-                            height: widget.diametro,
-                            decoration: const BoxDecoration(shape: BoxShape.circle),
-                            child: esCaraUSS
-                                ? SvgPicture.string(svgCaraUSS, fit: BoxFit.contain)
-                                : Transform(
-                                    alignment: Alignment.center,
-                                    transform: Matrix4.identity()..rotateY(pi), // Evita efecto espejo
-                                    child: SvgPicture.string(svgCaraAPM, fit: BoxFit.contain),
-                                  ),
+                            ..setEntry(3, 2, 0.0015)
+                            ..rotateY(viendoFrente ? anguloActual : (anguloActual + pi)),
+                          child: _CaraMonedaAmigable(
+                            diametro: widget.diametro,
+                            esCaraUSS: caraEsUSS,
                           ),
                         ),
                       ),
@@ -188,14 +182,99 @@ class _CoinFlipWidgetState extends State<CoinFlipWidget>
             icon: const Icon(Icons.touch_app_rounded, size: 30, color: Color(0xFFFFD700)),
             label: Text(
               _lanzando
-                  ? "¡Girando en el aire!"
-                  : (_mostrarUSS ? "Girar a APM" : "Girar a USS"),
+                  ? '¡Girando!'
+                  : (_mostrarUSS ? 'Girar moneda' : 'Girar otra vez'),
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             onPressed: _lanzando ? null : _lanzarMoneda,
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Diseño amigable y brillante de la moneda de premio (siempre legible y al derecho).
+class _CaraMonedaAmigable extends StatelessWidget {
+  const _CaraMonedaAmigable({
+    required this.diametro,
+    required this.esCaraUSS,
+  });
+
+  final double diametro;
+  final bool esCaraUSS;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: diametro,
+      height: diametro,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFFFF3B0), Color(0xFFF59E0B), Color(0xFFB45309)],
+        ),
+        border: Border.all(color: const Color(0xFF92400E), width: 4),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFFF59E0B).withValues(alpha: 0.35),
+            blurRadius: 14,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      padding: EdgeInsets.all(diametro * 0.08),
+      child: Container(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: esCaraUSS
+                ? const [Color(0xFF1E3A8A), Color(0xFF0F172A)]
+                : const [Color(0xFF7E22CE), Color(0xFF4C1D95)],
+          ),
+          border: Border.all(color: const Color(0xFFFDE68A), width: 3),
+        ),
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(10),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  esCaraUSS ? Icons.stars_rounded : Icons.favorite_rounded,
+                  size: diametro * 0.34,
+                  color: const Color(0xFFFDE047),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  esCaraUSS ? '¡MUY BIEN!' : 'MI LOGRO',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: diametro * 0.105,
+                    fontWeight: FontWeight.w900,
+                    color: Colors.white,
+                    letterSpacing: 1.0,
+                  ),
+                ),
+                Text(
+                  esCaraUSS ? 'Mi Autonomía' : 'Apertura para el Mañana',
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  style: TextStyle(
+                    fontSize: diametro * 0.065,
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFFFDE68A),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

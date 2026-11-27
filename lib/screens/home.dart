@@ -74,6 +74,76 @@ class PantallaInicio extends StatelessWidget {
                             _open(context, const PantallaConfiguracion()),
                         onOpenPinSetup: () => _mostrarDialogoCrearPin(context),
                       ),
+                      if (appState.inicioSueno != null) ...[
+                        const SizedBox(height: 12),
+                        Container(
+                          key: const Key('inicio_banner_modo_sueno'),
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              colors: [Color(0xFF0F172A), Color(0xFF1E1B4B)],
+                            ),
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: const Color(0xFF818CF8),
+                              width: 2,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.nights_stay_rounded,
+                                color: Color(0xFFFDE68A),
+                                size: 30,
+                              ),
+                              const SizedBox(width: 10),
+                              const Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    NoSplitText(
+                                      'Modo sueño activo 🌙',
+                                      style: TextStyle(
+                                        fontSize: 17,
+                                        fontWeight: FontWeight.w900,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                    NoSplitText(
+                                      'Estás descansando. Toca cuando despiertes.',
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        color: Color(0xFFC7D2FE),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              FilledButton(
+                                onPressed: () {
+                                  final mins = appState.finalizarSueno();
+                                  final h = mins ~/ 60;
+                                  final m = mins % 60;
+                                  showNotice(
+                                    '¡Buenos días! Dormiste ${m == 0 ? "$h horas" : "$h h $m min"}.',
+                                    color: kGreen,
+                                    icon: Icons.wb_sunny_rounded,
+                                  );
+                                },
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: const Color(0xFFF59E0B),
+                                  foregroundColor: const Color(0xFF0F172A),
+                                ),
+                                child: const Text(
+                                  'Desperté',
+                                  style: TextStyle(fontWeight: FontWeight.w900),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                       if (kMostrarAhoraEnInicio) ...[
                         const SizedBox(height: 14),
                         const TarjetaAhoraInicio(),

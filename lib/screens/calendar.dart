@@ -2,6 +2,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../features/mi_dia/mi_dia_logica.dart' show rutinaAplicaEn;
 import '../features/validaciones.dart';
 import '../models/evento_global_model.dart';
 import '../core/mixins.dart';
@@ -76,7 +77,7 @@ class _EstadoPantallaCalendario extends State<PantallaCalendario>
     final title = _eventController.text.trim();
     if (title.isEmpty || _saving) return;
     _saving = true;
-    final day = _selected;
+    final day = DateTime(_selected.year, _selected.month, _selected.day);
     // Se cierra la hoja antes de esperar (base de datos o permiso de
     // notificaciones): así no se puede guardar dos veces.
     _eventController.clear();
@@ -183,7 +184,7 @@ class _EstadoPantallaCalendario extends State<PantallaCalendario>
   }
 
   Future<void> _showAddShift({bool turnoCubiertoInicial = false}) async {
-    final day = _selected;
+    final day = DateTime(_selected.year, _selected.month, _selected.day);
     final placeController = TextEditingController();
     TimeOfDay? start = const TimeOfDay(hour: 9, minute: 0);
     TimeOfDay? end = const TimeOfDay(hour: 13, minute: 0);
@@ -753,7 +754,10 @@ class _EstadoPantallaCalendario extends State<PantallaCalendario>
                     const SizedBox(height: 8),
                     if (shifts.isEmpty &&
                         events.isEmpty &&
-                        globalEventsForDay.isEmpty)
+                        globalEventsForDay.isEmpty &&
+                        !appState.routines.any(
+                          (r) => rutinaAplicaEn(r, _selected),
+                        ))
                       const Card(
                         child: Padding(
                           padding: EdgeInsets.all(18),
@@ -766,33 +770,11 @@ class _EstadoPantallaCalendario extends State<PantallaCalendario>
                       ),
                     for (final event in globalEventsForDay)
                       _TarjetaEventoGlobal(event: event),
-                    for (final shift in shifts)
-                      _TarjetaTurno(
-                        shift: shift,
-                        onDelete: () => _deleteShift(shift),
-                      ),
-                    for (final event in events)
-                      Card(
-                        child: ListTile(
-                          leading: Icon(
-                            event.origen == OrigenDato.rutina
-                                ? Icons.repeat
-                                : Icons.event,
-                            color: kRed,
-                            size: 30,
-                          ),
-                          title: Text(
-                            event.title,
-                            style: const TextStyle(fontSize: 19),
-                          ),
-                          subtitle: _subtituloEvento(event),
-                          trailing: IconButton(
-                            tooltip: 'Borrar evento',
-                            icon: const Icon(Icons.delete_outline, color: kRed),
-                            onPressed: () => _deleteEvent(event),
-                          ),
-                        ),
-                      ),
+                    ..._construirFlujoDelDia(
+                      shifts: shifts,
+                      events: events,
+                      dia: _selected,
+                    ),
                     const SizedBox(height: 8),
                     const NotaPrivacidad(),
                   ],
@@ -820,6 +802,196 @@ class _EstadoPantallaCalendario extends State<PantallaCalendario>
     if (parts.isEmpty) return null;
     return Text(parts.join(' · '), style: const TextStyle(fontSize: 16));
   }
+
+  /// Construye el flujo cronológico completo del día combinando turnos,
+  /// rutinas aplicables y eventos, marcando con un conector vertical (`|`) y
+  /// aviso claro si dos actividades se superponen en horario.
+  List<Widget> _construirFlujoDelDia({
+    required List<TurnoCalendario> shifts,
+    required List<EventoCalendario> events,
+    required DateTime dia,
+  }) {
+    final entradas = <_EntradaFlujoCalendario>[];
+
+    for (final s in shifts) {
+      final ini = s.start != null ? s.start!.hour * 60 + s.start!.minute : null;
+      final fin = s.end != null
+          ? s.end!.hour * 60 + s.end!.minute
+          : (ini != null ? ini + 60 : null);
+      entradas.add(
+        _EntradaFlujoCalendario(
+          inicioMin: ini,
+          finMin: fin,
+          widget: _TarjetaTurno(shift: s, onDelete: () => _deleteShift(s)),
+        ),
+      );
+    }
+
+    // Rutinas que aplican en el día elegido (evita depender del tope de 30 días
+    // y muestra siempre el flujo completo incluso en días futuros).
+    for (final r in appState.routines) {
+      if (!rutinaAplicaEn(r, dia)) continue;
+      final ini = r.time != null ? r.time!.hour * 60 + r.time!.minute : null;
+      final fin = ini != null ? ini + 30 : null;
+      entradas.add(
+        _EntradaFlujoCalendario(
+          inicioMin: ini,
+          finMin: fin,
+          widget: Card(
+            color: r.color.withValues(alpha: 0.12),
+            child: ListTile(
+              leading: CircleAvatar(
+                backgroundColor: r.color,
+                child: const Icon(
+                  Icons.event_repeat_rounded,
+                  color: Colors.white,
+                ),
+              ),
+              title: Text(
+                'Rutina: ${r.title}',
+                style: const TextStyle(
+                  fontSize: 19,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              subtitle: Text(
+                r.time != null
+                    ? 'Hora: ${r.time!.format(context)} · ${r.pasos.length} pasos'
+                    : 'Horario flexible · ${r.pasos.length} pasos',
+                style: const TextStyle(fontSize: 16),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    // Eventos personales (excluye los duplicados de rutinas ya agregados arriba).
+    for (final event in events) {
+      if (event.origen == OrigenDato.rutina) continue;
+      final ini = event.time != null
+          ? event.time!.hour * 60 + event.time!.minute
+          : null;
+      final durMin = event.duration?.inMinutes ?? 30;
+      final fin = ini != null ? ini + durMin : null;
+      entradas.add(
+        _EntradaFlujoCalendario(
+          inicioMin: ini,
+          finMin: fin,
+          widget: Card(
+            child: ListTile(
+              leading: const Icon(Icons.event, color: kRed, size: 30),
+              title: Text(
+                event.title,
+                style: const TextStyle(
+                  fontSize: 19,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              subtitle: _subtituloEvento(event),
+              trailing: IconButton(
+                tooltip: 'Borrar evento',
+                icon: const Icon(Icons.delete_outline, color: kRed),
+                onPressed: () => _deleteEvent(event),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    entradas.sort((a, b) {
+      final ma = a.inicioMin ?? (1 << 30);
+      final mb = b.inicioMin ?? (1 << 30);
+      return ma.compareTo(mb);
+    });
+
+    final widgets = <Widget>[];
+    int? maxFinAnterior;
+    for (var i = 0; i < entradas.length; i++) {
+      final actual = entradas[i];
+      final seSuperpone =
+          actual.inicioMin != null &&
+          maxFinAnterior != null &&
+          actual.inicioMin! < maxFinAnterior;
+
+      if (i > 0) {
+        widgets.add(
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 2),
+            child: Row(
+              children: [
+                const SizedBox(width: 28),
+                Container(
+                  width: 4,
+                  height: seSuperpone ? 28 : 14,
+                  decoration: BoxDecoration(
+                    color: seSuperpone ? kYellow : kBlue.withValues(alpha: 0.35),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+                if (seSuperpone) ...[
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: kYellow.withValues(alpha: 0.22),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: kYellow, width: 1.5),
+                      ),
+                      child: const Row(
+                        children: [
+                          Icon(
+                            Icons.warning_amber_rounded,
+                            size: 18,
+                            color: Color(0xFFB45309),
+                          ),
+                          SizedBox(width: 6),
+                          Expanded(
+                            child: NoSplitText(
+                              'Aviso: se superpone en horario con la actividad anterior.',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        );
+      }
+
+      widgets.add(actual.widget);
+      if (actual.finMin != null) {
+        if (maxFinAnterior == null || actual.finMin! > maxFinAnterior) {
+          maxFinAnterior = actual.finMin;
+        }
+      }
+    }
+    return widgets;
+  }
+}
+
+class _EntradaFlujoCalendario {
+  const _EntradaFlujoCalendario({
+    required this.inicioMin,
+    required this.finMin,
+    required this.widget,
+  });
+
+  final int? inicioMin;
+  final int? finMin;
+  final Widget widget;
 }
 
 class _TarjetaEventoGlobal extends StatelessWidget {

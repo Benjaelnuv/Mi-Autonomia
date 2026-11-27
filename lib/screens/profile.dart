@@ -8,6 +8,7 @@ import '../core/mixins.dart';
 import '../core/state.dart';
 import '../core/theme.dart';
 import '../services/agenda_widget_service.dart';
+import '../services/contactos_service.dart';
 import '../shared/base/base.dart';
 
 class PantallaPerfil extends StatefulWidget {
@@ -167,6 +168,60 @@ class _EstadoPantallaPerfil extends State<PantallaPerfil>
     );
   }
 
+  Future<void> _mostrarPopupContactosApoyo() async {
+    HapticFeedback.selectionClick();
+    final abrirContactos = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Row(
+          children: [
+            Icon(Icons.contacts_rounded, color: kBlue, size: 28),
+            SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Teléfono de apoyo',
+                style: TextStyle(fontWeight: FontWeight.w900),
+              ),
+            ),
+          ],
+        ),
+        content: const Text(
+          'También puedes elegir tu teléfono de apoyo directamente desde los contactos guardados en tu teléfono.',
+          style: TextStyle(fontSize: 16),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Escribir yo'),
+          ),
+          FilledButton.icon(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            icon: const Icon(Icons.contacts_rounded),
+            label: const Text('Abrir contactos'),
+          ),
+        ],
+      ),
+    );
+    if (abrirContactos != true || !mounted) return;
+    final elegido = await ContactosService.instance.elegirContactoTelefono();
+    if (!mounted || elegido == null) return;
+    final soloDigitos = elegido.telefono.replaceAll(RegExp(r'[^0-9]'), '');
+    if (soloDigitos.isEmpty) return;
+    setState(() {
+      _emergencyPhone.text = soloDigitos;
+    });
+    appState.setEmergencyContact(
+      name: elegido.nombre.isEmpty ? 'Contacto de emergencia' : elegido.nombre,
+      phone: soloDigitos,
+    );
+    showNotice(
+      'Teléfono de apoyo elegido: ${elegido.nombre.isNotEmpty ? elegido.nombre : soloDigitos}',
+      color: kGreen,
+      icon: Icons.contact_phone_rounded,
+    );
+  }
+
   Widget _avatarPreview() {
     final imagePath = _imagePath;
     return CircleAvatar(
@@ -238,10 +293,26 @@ class _EstadoPantallaPerfil extends State<PantallaPerfil>
             keyboardType: TextInputType.phone,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               labelText: 'Teléfono de apoyo',
               hintText: 'Ejemplo: 133',
-              prefixIcon: Icon(Icons.phone_outlined),
+              prefixIcon: const Icon(Icons.phone_outlined),
+              suffixIcon: IconButton(
+                key: const Key('perfil_ayuda_contactos'),
+                tooltip: 'Elegir desde mis contactos',
+                icon: const Icon(Icons.contacts_rounded, color: kBlue),
+                onPressed: _mostrarPopupContactosApoyo,
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            key: const Key('perfil_elegir_contacto_apoyo'),
+            onPressed: _mostrarPopupContactosApoyo,
+            icon: const Icon(Icons.contacts_rounded),
+            label: const NoSplitText(
+              'Elegir desde mis contactos guardados',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
             ),
           ),
           const SizedBox(height: 10),
