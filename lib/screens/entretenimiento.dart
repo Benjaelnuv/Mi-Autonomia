@@ -6,7 +6,9 @@ import '../features/pictogramas/catalogo_pictogramas.dart';
 import '../features/pictogramas/pantalla_auxilio_sos.dart';
 import '../features/pictogramas/pantalla_guia_viaje.dart';
 import '../features/pictogramas/pantalla_pictogramas.dart';
+import '../models/actividad_model.dart';
 import '../models/entretenimiento_publico_model.dart';
+import '../services/actividades_cache_service.dart';
 import '../services/entretenimiento_publico_service.dart';
 import 'mapa_ubicacion_screen.dart';
 import '../core/state.dart';
@@ -546,6 +548,10 @@ class _PestanaJuegos extends StatelessWidget {
         // Recomendaciones dinámicas del apartado `entretenimiento_publico` de Firestore.
         _SeccionEntretenimientoPublico(),
         SizedBox(height: 12),
+        // Catálogo mensual en caché + Firestore (`actividades`: películas,
+        // videojuegos accesibles y actividades).
+        _SeccionActividadesFirestore(),
+        SizedBox(height: 12),
         _TarjetaActividadOcio(
           titulo: 'Stardew Valley / Animal Crossing',
           icono: Icons.park_rounded,
@@ -586,6 +592,167 @@ class _PestanaJuegos extends StatelessWidget {
           consejo: 'Colorear por números o crear dibujos en pixel art ayuda a descansar la mente al final del día.',
         ),
       ],
+    );
+  }
+}
+
+// ============================================================================
+// CATÁLOGO MENSUAL DE FIRESTORE (`actividades`) CON CACHÉ LOCAL OFFLINE
+// ============================================================================
+class _SeccionActividadesFirestore extends StatefulWidget {
+  const _SeccionActividadesFirestore();
+
+  @override
+  State<_SeccionActividadesFirestore> createState() =>
+      _EstadoSeccionActividadesFirestore();
+}
+
+class _EstadoSeccionActividadesFirestore
+    extends State<_SeccionActividadesFirestore> {
+  late final Stream<List<ActividadModel>> _stream;
+  String _filtro = 'todas';
+
+  @override
+  void initState() {
+    super.initState();
+    _stream = ActividadesCacheService.streamConCache();
+  }
+
+  static String _grupoDe(ActividadModel a) {
+    final c = a.categoria.toLowerCase().trim();
+    if (c == 'peliculas' || c == 'pelicula' || c == 'cine') return 'peliculas';
+    if (c == 'videojuegos' || c == 'videojuego' || c == 'juegos') {
+      return 'videojuegos';
+    }
+    return 'actividades';
+  }
+
+  static IconData _iconoDe(String grupo) => switch (grupo) {
+    'peliculas' => Icons.movie_rounded,
+    'videojuegos' => Icons.sports_esports_rounded,
+    _ => Icons.local_activity_rounded,
+  };
+
+  static Color _colorDe(String grupo) => switch (grupo) {
+    'peliculas' => const Color(0xFF7C3AED),
+    'videojuegos' => const Color(0xFF4F46E5),
+    _ => const Color(0xFF059669),
+  };
+
+  static String _etiquetaGrupo(String grupo) => switch (grupo) {
+    'peliculas' => 'Película',
+    'videojuegos' => 'Videojuego',
+    _ => 'Actividad',
+  };
+
+  Widget _botonFiltro(String id, String etiqueta) {
+    final activo = _filtro == id;
+    const color = Color(0xFF4F46E5);
+    return Material(
+      color: activo ? color : surfaceColor(context),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: activo ? color : Theme.of(context).dividerColor, width: 2),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () {
+          HapticFeedback.selectionClick();
+          setState(() => _filtro = id);
+        },
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: NoSplitText(
+              etiqueta,
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                color: activo ? Colors.white : contentColor(context),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<List<ActividadModel>>(
+      stream: _stream,
+      builder: (context, snapshot) {
+        final items = snapshot.data ?? const <ActividadModel>[];
+        if (items.isEmpty) return const SizedBox.shrink();
+
+        final filtrados = _filtro == 'todas'
+            ? items
+            : items.where((a) => _grupoDe(a) == _filtro).toList();
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const NoSplitText(
+              'Más películas, juegos y actividades',
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
+            ),
+            const SizedBox(height: 6),
+            const NoSplitText(
+              'Catálogo actualizado cada mes y guardado en caché para ver sin internet.',
+              style: TextStyle(fontSize: 16),
+            ),
+            const SizedBox(height: 10),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  _botonFiltro('todas', 'Todas'),
+                  const SizedBox(width: 8),
+                  _botonFiltro('peliculas', 'Películas'),
+                  const SizedBox(width: 8),
+                  _botonFiltro('videojuegos', 'Videojuegos'),
+                  const SizedBox(width: 8),
+                  _botonFiltro('actividades', 'Actividades'),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            if (filtrados.isEmpty)
+              const Card(
+                child: Padding(
+                  padding: EdgeInsets.all(16),
+                  child: NoSplitText(
+                    'Aún no hay recomendaciones en esta categoría.',
+                    style: TextStyle(fontSize: 16),
+                  ),
+                ),
+              ),
+            for (var i = 0; i < filtrados.length; i++) ...[
+              Builder(
+                builder: (_) {
+                  final a = filtrados[i];
+                  final grupo = _grupoDe(a);
+                  final detalles = <String>[
+                    _etiquetaGrupo(grupo),
+                    if (a.costo.isNotEmpty) a.costo,
+                    if (a.duracionMin > 0) '~${a.duracionMin} min',
+                    if (a.fuente.isNotEmpty) a.fuente,
+                  ].join(' · ');
+                  return _TarjetaActividadOcio(
+                    titulo: a.titulo,
+                    icono: _iconoDe(grupo),
+                    color: _colorDe(grupo),
+                    tipo: detalles,
+                    consejo: a.descripcion,
+                  );
+                },
+              ),
+              if (i < filtrados.length - 1) const SizedBox(height: 12),
+            ],
+          ],
+        );
+      },
     );
   }
 }
