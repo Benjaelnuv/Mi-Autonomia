@@ -52,3 +52,6 @@ app.*.map.json
 .github/hooks/azureSkills*
 skills-lock.json
 
+ADENDA_CLAUDE_CODE.md
+firebase-debug.log
+
