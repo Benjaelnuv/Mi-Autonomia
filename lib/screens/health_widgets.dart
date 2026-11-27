@@ -941,21 +941,23 @@ class _FichaAlimento extends StatelessWidget {
                     color: food.sweet ? contentColor(context) : kGreen,
                   ),
                   const SizedBox(height: 4),
-                  Text(
+                  NoSplitText(
                     food.name,
                     textAlign: TextAlign.center,
+                    maxLines: 2,
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  Text(
+                  NoSplitText(
                     food.sweet
                         ? (food.categoria == CategoriaAlimento.bebestible
                             ? 'Azucarada'
                             : 'Chatarra / dulce')
                         : 'Saludable',
                     textAlign: TextAlign.center,
+                    maxLines: 2,
                     style: const TextStyle(fontSize: 14),
                   ),
                 ],

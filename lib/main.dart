@@ -6,6 +6,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -353,6 +354,16 @@ class _EstadoAplicacionItsMyLife extends State<AplicacionItsMyLife>
       builder: (context, _) => MaterialApp(
         title: "It's my life",
         debugShowCheckedModeBanner: false,
+        locale: const Locale('es', 'CL'),
+        supportedLocales: const [
+          Locale('es', 'CL'),
+          Locale('es'),
+        ],
+        localizationsDelegates: const [
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
         navigatorKey: appNavigatorKey,
         scaffoldMessengerKey: messengerKey,
         theme: buildTheme(highContrast: appState.accessibilityHighContrast),

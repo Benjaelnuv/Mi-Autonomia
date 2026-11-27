@@ -1,8 +1,10 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:itsmylife/core/state.dart';
+import 'package:itsmylife/models/evento_global_model.dart';
 import 'package:itsmylife/features/asistente/acciones_asistente.dart';
 import 'package:itsmylife/features/economia/calculadora_vuelto.dart';
 import 'package:itsmylife/features/economia/hoja_calculadora_vuelto.dart';
@@ -369,6 +371,22 @@ void main() {
       );
       expect(resHoy, isNotNull);
       expect(resHoy!.detalle, 'Tomar remedio · Hoy a las 14:00');
+    });
+  });
+
+  group('Feriados oficiales sin desfase horario', () {
+    test('Timestamp UTC de medianoche mantiene el día calendario exacto', () {
+      // 8 de diciembre de 2026 (Inmaculada Concepción) es martes.
+      final tsUtc = Timestamp.fromDate(DateTime.utc(2026, 12, 8, 0, 0, 0));
+      final fechaDesdeTs = EventoGlobalModel.parsearFechaSoloDia(tsUtc);
+      expect(fechaDesdeTs, DateTime(2026, 12, 8));
+      expect(fechaDesdeTs.weekday, DateTime.tuesday);
+
+      final fechaDesdeIso = EventoGlobalModel.parsearFechaSoloDia(
+        '2026-12-08T00:00:00Z',
+      );
+      expect(fechaDesdeIso, DateTime(2026, 12, 8));
+      expect(fechaDesdeIso.weekday, DateTime.tuesday);
     });
   });
 }

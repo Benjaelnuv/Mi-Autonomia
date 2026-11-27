@@ -532,10 +532,27 @@ class _EstadoPantallaCalendario extends State<PantallaCalendario>
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _showAddChooser,
-        icon: const Icon(Icons.add),
-        label: const NoSplitText('Agregar'),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: FilledButton.icon(
+            onPressed: _showAddChooser,
+            style: FilledButton.styleFrom(
+              backgroundColor: kBlue,
+              foregroundColor: Colors.white,
+              minimumSize: const Size.fromHeight(56),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
+              ),
+            ),
+            icon: const Icon(Icons.add, size: 28),
+            label: const NoSplitText(
+              'Agregar',
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+            ),
+          ),
+        ),
       ),
       body: StreamBuilder<List<EventoGlobalModel>>(
         stream: _eventosGlobales,
@@ -562,7 +579,7 @@ class _EstadoPantallaCalendario extends State<PantallaCalendario>
               return RefreshIndicator(
                 onRefresh: () => appState.syncCalendar(_month),
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
                   children: [
                     if (appState.calendarSyncError != null &&
                         appState.databaseConnected)

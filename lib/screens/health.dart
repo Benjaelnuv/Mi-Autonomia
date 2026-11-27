@@ -291,16 +291,33 @@ class _EstadoPantallaSalud extends State<PantallaSalud> {
               ),
             ],
           ),
-          floatingActionButton: enAlimentacion
-              ? FloatingActionButton.extended(
-                  onPressed: () =>
-                      PantallaSalud._add(context, PantallaSalud._slotPorHora()),
-                  backgroundColor: kYellow,
-                  foregroundColor: kInk,
-                  icon: const Icon(Icons.add, size: 30),
-                  label: const NoSplitText(
-                    'Agregar comida',
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+          bottomNavigationBar: enAlimentacion
+              ? SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                    child: FilledButton.icon(
+                      onPressed: () => PantallaSalud._add(
+                        context,
+                        PantallaSalud._slotPorHora(),
+                      ),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: kYellow,
+                        foregroundColor: kInk,
+                        minimumSize: const Size.fromHeight(56),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                      ),
+                      icon: const Icon(Icons.add, size: 28),
+                      label: const NoSplitText(
+                        'Agregar comida',
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
                   ),
                 )
               : null,
@@ -371,12 +388,7 @@ class _EstadoPantallaSalud extends State<PantallaSalud> {
                 ),
                 Expanded(
                   child: ListView(
-                    padding: EdgeInsets.fromLTRB(
-                      16,
-                      8,
-                      16,
-                      enAlimentacion ? 110 : 28,
-                    ),
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                     children: switch (_seccion) {
                       _SeccionSalud.alimentacion => [
                         _ResumenComidasHoy(done: done, total: total),
