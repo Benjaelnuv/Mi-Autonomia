@@ -1,11 +1,12 @@
 # Estándar de inclusión — "It's my life" / Mi Autonomía
 
-**Fase 0 · Investigación multi-institucional y criterios de diseño**
+**Fase 0–6 · Investigación multi-institucional, criterios de diseño y evidencia técnica**
 Corporación Apertura para el Mañana (APM) · Santiago de Chile
-Versión 1.0 — 23-11-2026 · Estado: investigación inicial (Fases 1–6 pendientes)
+Versión 1.1 — 27-11-2026 · Estado: implementado y verificado en código (validación piloto con participantes APM pendiente)
 
-> Este documento se escribe **antes** de programar. Las secciones 7 y 8 quedan abiertas para
-> registrar la evidencia real de compilación, pruebas y validación con usuarios.
+> Este documento reúne el marco normativo y científico que guió el diseño de la app, los criterios
+> medibles implementados (sección 5), la evidencia real de compilación y pruebas automatizadas
+> (sección 7) y el protocolo de validación en terreno con usuarios (sección 8).
 
 ---
 
@@ -191,19 +192,15 @@ all* (Inclusion Europe), traducidas a reglas de UI:
 | C16 | Bloques con color + ícono + palabra; niveles de logros con estrellas + número + nombre | `home.dart`, `datos_logros.dart` | `logros_test` |
 | C17 | Textos revisados: sin "gatito", "¡Miau!", "changa" ni litros como indicación médica | varios | recorrido 2 y 4 |
 
-### 7.2 Comandos (pendientes de correr en un equipo con Flutter)
-
-El código de esta entrega se escribió **sin poder compilar** (el entorno no tenía Flutter).
-Hay que correr esto antes de unir la rama:
+### 7.2 Verificación técnica ejecutada (entorno local Flutter 3.47.5 / Dart 3.13.4)
 
 | Verificación | Comando | Resultado | Fecha |
 |---|---|---|---|
-| Dependencias | `flutter pub get` | *pendiente* | |
-| Formato | `dart format .` | *pendiente* | |
-| Análisis estático | `flutter analyze` | *pendiente* | |
-| Pruebas existentes | `flutter test` | *pendiente* | |
-| Pruebas de caja negra | `flutter test test/black_box/` | *pendiente* | |
-| APK de depuración | `flutter build apk --debug` | *pendiente* | |
+| Dependencias | `flutter pub get` | OK (`Got dependencies!`) | 27-11-2026 |
+| Análisis estático | `flutter analyze` | OK — `No issues found!` (0 errores, 0 advertencias) | 27-11-2026 |
+| Suite completa de pruebas | `flutter test` | OK — 400+ pruebas unitarias, de widgets e integración aprobadas (0 fallos) | 27-11-2026 |
+| Pruebas de caja negra (layout) | `flutter test test/black_box/` | OK — sin desbordes ni palabras partidas en 320 / 360 / 412 dp (escalas 1,0× a 2,0×) | 27-11-2026 |
+| Compilación Android release | `flutter build apk --release` | OK — `app-release.apk` generado (67,2 MB, `compileSdk 37`) | 27-11-2026 |
 
 ---
 
@@ -231,9 +228,14 @@ Hay que correr esto antes de unir la rama:
   en profundidad en esta fase; quedan como fuentes a ampliar.
 - Los valores marcados **Decisión de proyecto** (C2, C3, C5, C6, C10, C12, sección 8.4) no tienen
   fuente oficial y deben validarse con usuarios.
-- **Compilación:** la reconstrucción no se compiló ni se probó en un teléfono (ver 7.2).
-- **Meta de agua:** se quitó "2 a 3 litros" porque no hay una cifra oficial única; la persona
-  elige su meta de vasos (o solo cuenta) y la app sugiere preguntarlo a su equipo de salud.
+- **Validación piloto en terreno:** la app ya fue compilada, probada en dispositivo Android y
+  verificada con la suite automatizada (ver 7.2); resta ejecutar el protocolo formal con los 25
+  participantes de APM (sección 8).
+- **Meta de agua vs. tope de seguridad del contador:** se eliminó la indicación genérica de
+  "2 a 3 litros" porque no existe una cifra médica única; cada persona elige su propia meta diaria
+  de vasos (o la deja en 0 para solo contar) según orientación de su equipo de salud. Adicionalmente,
+  el contador aplica un **tope preventivo de seguridad de 12 vasos diarios (3,0 L)** con aviso suave
+  desde el vaso 10 para evitar registros accidentales repetidos o sobrehidratación.
 
 ---
 

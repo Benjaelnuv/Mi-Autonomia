@@ -14,7 +14,7 @@ Funciona **sin necesidad de conexión permanente a internet** (*offline-first*),
 | :--- | :--- |
 | **Inicio** | Resumen claro del día, clima de tu comuna en Santiago con recomendación literal de vestimenta, acceso rápido al Asistente y navegación a cada módulo. |
 | **Mi día** | Lista de tareas diarias con pictogramas, rutinas paso a paso y despertador con alarma a pantalla completa. |
-| **Mi salud** | Control de hidratación con barra animada, **límite diario seguro (12 vasos / 3,0 L)** y avisos de precaución; registro de 5 comidas diarias (Desayuno, Almuerzo, Once, Cena y Colación) con sprites pixel art; contador de pasos y registro de sueño; módulo **Mis remedios** con horario, foto de la caja y confirmación en 1 toque; y seguimiento privado de **Mi ciclo**. |
+| **Mi salud** | Control de hidratación con **meta diaria personalizable** (o desactivable según indicación del equipo de salud), barra animada y **tope preventivo de seguridad en el contador (12 vasos / 3,0 L)** con aviso suave desde el vaso 10; registro de 5 comidas diarias (Desayuno, Almuerzo, Once, Cena y Colación) con sprites pixel art; contador de pasos y registro de sueño; módulo **Mis remedios** con horario, foto de la caja y confirmación en 1 toque; y seguimiento privado de **Mi ciclo**. |
 | **Mis ahorros** | Billetera personal con registro de ingresos y gastos, metas de ahorro (**Mis deseos**) con progreso visual, y **Calculadora visual de vuelto en pesos chilenos (CLP)** con billetes y monedas reales. |
 | **Mi calendario** | Agenda mensual con eventos personales, **turnos laborales** (fijos y por fecha), rutinas y feriados oficiales de Chile. |
 | **Mis pictogramas** | Comunicador visual con voz en español de Chile (transporte, comidas típicas chilenas, salud, ayuda) y **Guía paso a paso "Cómo llegar" en el Metro de Santiago** (las 7 líneas, priorizando menos combinaciones). |
@@ -39,7 +39,8 @@ Funciona **sin necesidad de conexión permanente a internet** (*offline-first*),
 - **Almacenamiento local:** `shared_preferences` y `flutter_secure_storage`
 - **Voz y accesibilidad:** `flutter_tts` (es-CL) y `speech_to_text`
 - **Notificaciones, sensores y mapas:** `flutter_local_notifications`, `home_widget`, `pedometer`, `geolocator`, `flutter_map`
-- **Servicios en la nube (opcionales con respaldo local):** Firebase (Auth anónimo y Firestore) y Cloudflare Worker para clima y asistencia en línea.
+- **Servicios en la nube (opcionales con respaldo local):** Firebase (Auth anónimo y Firestore con reglas de solo lectura), Cloudflare Workers (asistente contextual e integración de clima) y **pipelines automatizadas en Python + GitHub Actions** (`actualizar_clima.py`, `actualizar_feriados.py`, `actualizar_actividades.py` con traducción automática al español).
+- **Integraciones nativas Android (Kotlin):** selector nativo de contacto de emergencia (`ContactsContract`), control de tasa de refresco 60/120 Hz y widgets de escritorio.
 
 ---
 
@@ -73,3 +74,4 @@ El archivo generado queda en `build/app/outputs/flutter-apk/app-release.apk`.
 ## Documentación adicional
 
 - **[Manual de Usuario (Lectura Fácil)](MANUAL_USUARIO.md):** guía paso a paso para personas usuarias, familias y grabación de video tutorial.
+- **[Estándar de Inclusión y Accesibilidad (SENADIS / WCAG 2.2 / Ley 21.719)](ESTANDAR_INCLUSION_DOWN_SENADIS.md):** marco normativo, criterios medibles C1–C17, evidencia de pruebas y protocolo de validación con usuarios.
