@@ -246,11 +246,21 @@ Future<void> main() async {
     PhoneNotificationService.instance.scheduleCycleReminder(appState.cycle);
     suscribirClimaNotificaciones();
     unawaited(
+      PhoneNotificationService.instance.actualizarNotificacionProximaActividad(
+        appState,
+      ),
+    );
+    unawaited(
       DisplayRefreshService.instance.configurarFrecuencia(
         preferirAltaFrecuencia: !appState.accessibilityReduceMotion,
       ),
     );
   });
+  unawaited(
+    PhoneNotificationService.instance.actualizarNotificacionProximaActividad(
+      appState,
+    ),
+  );
   unawaited(
     DisplayRefreshService.instance.configurarFrecuencia(
       preferirAltaFrecuencia: !appState.accessibilityReduceMotion,

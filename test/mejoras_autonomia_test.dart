@@ -11,6 +11,7 @@ import 'package:itsmylife/features/pictogramas/pantalla_guia_viaje.dart';
 import 'package:itsmylife/features/salud/remedios_model.dart';
 import 'package:itsmylife/screens/settings.dart';
 import 'package:itsmylife/services/display_refresh_service.dart';
+import 'package:itsmylife/services/phone_notification_service.dart';
 import 'package:itsmylife/services/storage_service.dart';
 
 void main() {
@@ -330,5 +331,44 @@ void main() {
         appState.setEmergencyContact(name: null, phone: null);
       },
     );
+  });
+
+  group('Notificación de próxima actividad', () {
+    test('muestra día y hora de la siguiente tarea o evento futuro', () async {
+      final estado = EstadoAplicacion();
+      final ahora = DateTime(2026, 11, 27, 10, 0);
+
+      expect(
+        PhoneNotificationService.resumenProximaActividad(estado, ahora: ahora),
+        isNull,
+      );
+
+      await estado.addCalendarEvent(
+        'Taller Café Bienestar',
+        DateTime(2026, 11, 28),
+        time: const TimeOfDay(hour: 9, minute: 30),
+      );
+      final resManana = PhoneNotificationService.resumenProximaActividad(
+        estado,
+        ahora: ahora,
+      );
+      expect(resManana, isNotNull);
+      expect(resManana!.detalle, 'Taller Café Bienestar · Mañana a las 09:30');
+
+      estado.addTask(
+        ElementoTarea(
+          title: 'Tomar remedio',
+          icon: Icons.medication,
+          color: Colors.red,
+          time: const TimeOfDay(hour: 14, minute: 0),
+        ),
+      );
+      final resHoy = PhoneNotificationService.resumenProximaActividad(
+        estado,
+        ahora: ahora,
+      );
+      expect(resHoy, isNotNull);
+      expect(resHoy!.detalle, 'Tomar remedio · Hoy a las 14:00');
+    });
   });
 }

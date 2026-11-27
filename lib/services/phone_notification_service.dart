@@ -10,6 +10,8 @@ import 'package:timezone/data/latest_10y.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../core/state.dart';
+import '../core/theme.dart';
+import '../features/mi_dia/mi_dia_logica.dart' show rutinaAplicaEn;
 import '../models/clima_model.dart';
 
 class PhoneNotificationService {
@@ -24,6 +26,7 @@ class PhoneNotificationService {
   static const waterReminderAfternoonId = 4002;
   static const waterReminderEveningId = 4003;
   static const waterConfirmationId = 4010;
+  static const nextActivityId = 4020;
 
   /// Botón de la notificación de agua: registra un vaso sin abrir la app.
   static const accionBeberAgua = 'ACTION_BEBER_AGUA';
@@ -31,6 +34,7 @@ class PhoneNotificationService {
 
   /// Canal propio para los avisos de agua (llevan el botón accionable).
   static const canalAgua = 'hidratacion_v2';
+  static const canalProximaActividad = 'proxima_actividad_v1';
 
   /// Clave de SharedPreferences donde se guarda la fecha del aviso del ciclo
   /// ya programado (evita cancelar y reprogramar en cada cambio de estado).
@@ -40,6 +44,7 @@ class PhoneNotificationService {
       FlutterLocalNotificationsPlugin();
   final Random _random = Random.secure();
   bool _initialized = false;
+  String? _ultimoResumenProximo;
 
   DidReceiveNotificationResponseCallback? _alTocar;
   DidReceiveBackgroundNotificationResponseCallback? _enSegundoPlano;
@@ -113,11 +118,25 @@ class PhoneNotificationService {
       if (!await _ensurePermission()) return false;
       for (final event in eventList) {
         final id = event.notificationId ?? newNotificationId();
+        final fecha = _eventDateTime(event);
+        final horaTxt =
+            '${fecha.hour.toString().padLeft(2, '0')}:${fecha.minute.toString().padLeft(2, '0')}';
         await _schedule(
           id: id,
           title: event.title,
-          scheduledDate: _eventDateTime(event),
+          body: 'Es hora de tu actividad ($horaTxt).',
+          scheduledDate: fecha,
         );
+        // Aviso anticipado 15 minutos antes si falta suficiente tiempo.
+        final antes = fecha.subtract(const Duration(minutes: 15));
+        if (antes.isAfter(DateTime.now().add(const Duration(minutes: 1)))) {
+          await _schedule(
+            id: (id ^ 0x15F0) & 0x7fffffff,
+            title: 'En 15 minutos: ${event.title}',
+            body: 'Tu próxima actividad empieza a las $horaTxt.',
+            scheduledDate: antes,
+          );
+        }
         event.notificationId = id;
       }
       return true;
@@ -277,6 +296,140 @@ class PhoneNotificationService {
   }
 
   /// Aviso breve que confirma el vaso registrado desde la notificación.
+  /// Calcula la próxima actividad con hora (tarea pendiente, evento o rutina)
+  /// para mostrarla en la notificación silenciosa de "Próxima actividad".
+  static ({String titulo, String detalle})? resumenProximaActividad(
+    EstadoAplicacion state, {
+    DateTime? ahora,
+  }) {
+    final now = ahora ?? DateTime.now();
+    final hoy = DateTime(now.year, now.month, now.day);
+    final candidatos = <({DateTime cuando, String titulo})>[];
+
+    // 1. Tareas pendientes de hoy con hora.
+    for (final t in state.tasks) {
+      if (t.done || t.time == null) continue;
+      final dt = DateTime(
+        hoy.year,
+        hoy.month,
+        hoy.day,
+        t.time!.hour,
+        t.time!.minute,
+      );
+      if (dt.isAfter(now)) {
+        candidatos.add((cuando: dt, titulo: t.title));
+      }
+    }
+
+    // 2. Eventos del calendario (hoy o próximos 14 días).
+    final limiteEventos = hoy.add(const Duration(days: 15));
+    for (final e in state.calendarEvents) {
+      if (e.time == null || e.origen == OrigenDato.rutina) continue;
+      final dt = DateTime(
+        e.date.year,
+        e.date.month,
+        e.date.day,
+        e.time!.hour,
+        e.time!.minute,
+      );
+      if (dt.isAfter(now) && dt.isBefore(limiteEventos)) {
+        candidatos.add((cuando: dt, titulo: e.title));
+      }
+    }
+
+    // 3. Rutinas con hora en los próximos 7 días.
+    for (var offset = 0; offset < 7; offset++) {
+      final dia = DateTime(hoy.year, hoy.month, hoy.day + offset);
+      for (final r in state.routines) {
+        if (r.time == null || !rutinaAplicaEn(r, dia)) continue;
+        if (offset == 0 && r.diaPasos == dayKey(dia) && r.exitosa) continue;
+        final dt = DateTime(
+          dia.year,
+          dia.month,
+          dia.day,
+          r.time!.hour,
+          r.time!.minute,
+        );
+        if (dt.isAfter(now)) {
+          candidatos.add((cuando: dt, titulo: r.title));
+        }
+      }
+    }
+
+    if (candidatos.isEmpty) return null;
+    candidatos.sort((a, b) => a.cuando.compareTo(b.cuando));
+    final proximo = candidatos.first;
+
+    final diaProximo = DateTime(
+      proximo.cuando.year,
+      proximo.cuando.month,
+      proximo.cuando.day,
+    );
+    final diffDias = diaProximo.difference(hoy).inDays;
+    final horaTxt =
+        '${proximo.cuando.hour.toString().padLeft(2, '0')}:'
+        '${proximo.cuando.minute.toString().padLeft(2, '0')}';
+
+    final etiquetaDia = switch (diffDias) {
+      0 => 'Hoy',
+      1 => 'Mañana',
+      _ =>
+        '${weekdayNames[diaProximo.weekday - 1][0].toUpperCase()}'
+            '${weekdayNames[diaProximo.weekday - 1].substring(1)} '
+            '${diaProximo.day}',
+    };
+
+    return (
+      titulo: 'Próxima actividad',
+      detalle: '${proximo.titulo} · $etiquetaDia a las $horaTxt',
+    );
+  }
+
+  /// Muestra (sin sonido ni spam) una notificación con el día y la hora de la
+  /// siguiente tarea/actividad programada. Solo actualiza si cambió el texto.
+  Future<void> actualizarNotificacionProximaActividad(
+    EstadoAplicacion state,
+  ) async {
+    if (!isSupported) return;
+    final resumen = resumenProximaActividad(state);
+    final clave = resumen?.detalle ?? '';
+    if (_ultimoResumenProximo == clave) return;
+    _ultimoResumenProximo = clave;
+
+    try {
+      await initialize();
+      if (resumen == null) {
+        await _plugin.cancel(id: nextActivityId);
+        return;
+      }
+      final android = _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      if (await android?.areNotificationsEnabled() != true) return;
+      await _plugin.show(
+        id: nextActivityId,
+        title: resumen.titulo,
+        body: resumen.detalle,
+        notificationDetails: const NotificationDetails(
+          android: AndroidNotificationDetails(
+            canalProximaActividad,
+            'Próxima actividad',
+            channelDescription:
+                'Muestra en silencio el día y la hora de tu siguiente tarea o evento.',
+            importance: Importance.low,
+            priority: Priority.low,
+            playSound: false,
+            enableVibration: false,
+            onlyAlertOnce: true,
+          ),
+        ),
+      );
+    } on Object catch (e) {
+      debugPrint('No se pudo actualizar notificación de próxima actividad: $e');
+    }
+  }
+
   Future<void> mostrarConfirmacionAgua(int vasosHoy) async {
     if (!isSupported) return;
     try {
