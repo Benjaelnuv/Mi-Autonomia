@@ -39,9 +39,27 @@ class _EstadoSpriteMoneda extends State<SpriteMoneda>
     duration: const Duration(milliseconds: 1100),
   );
 
+  int _frameActual = 0;
+  bool _precached = false;
+
+  int _calcularFrame() {
+    if (!widget.animate) return 0;
+    return widget.loop
+        ? (_c.value * _frames).floor() % _frames
+        : (_c.value * (_frames - 1)).round().clamp(0, _frames - 1);
+  }
+
+  void _alAvanzar() {
+    final siguiente = _calcularFrame();
+    if (siguiente != _frameActual && mounted) {
+      setState(() => _frameActual = siguiente);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
+    _c.addListener(_alAvanzar);
     if (widget.animate) {
       if (widget.loop) {
         _c.repeat();
@@ -61,12 +79,17 @@ class _EstadoSpriteMoneda extends State<SpriteMoneda>
         _c.forward(from: 0);
       }
     }
-    if (!widget.animate && _c.isAnimating) _c.stop();
+    if (!widget.animate && _c.isAnimating) {
+      _c.stop();
+      if (_frameActual != 0) setState(() => _frameActual = 0);
+    }
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    if (_precached) return;
+    _precached = true;
     for (var i = 0; i < _frames; i++) {
       precacheImage(AssetImage(_path(i)), context);
     }
@@ -74,30 +97,23 @@ class _EstadoSpriteMoneda extends State<SpriteMoneda>
 
   @override
   void dispose() {
+    _c.removeListener(_alAvanzar);
     _c.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: widget.size,
-      height: widget.size,
-      child: AnimatedBuilder(
-        animation: _c,
-        builder: (context, _) {
-          final i = widget.animate
-              ? widget.loop
-                    ? (_c.value * _frames).floor() % _frames
-                    : (_c.value * (_frames - 1)).round().clamp(0, _frames - 1)
-              : 0;
-          return Image.asset(
-            _path(i),
-            fit: BoxFit.contain,
-            filterQuality: FilterQuality.none,
-            gaplessPlayback: true,
-          );
-        },
+    return RepaintBoundary(
+      child: SizedBox(
+        width: widget.size,
+        height: widget.size,
+        child: Image.asset(
+          _path(_frameActual),
+          fit: BoxFit.contain,
+          filterQuality: FilterQuality.none,
+          gaplessPlayback: true,
+        ),
       ),
     );
   }

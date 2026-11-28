@@ -284,7 +284,7 @@ class _PestanaBilletera extends StatelessWidget {
                       SpriteMoneda(
                         size: 64,
                         animate: !reduceMotion,
-                        loop: true,
+                        loop: false,
                       ),
                       const SizedBox(width: 12),
                       Flexible(

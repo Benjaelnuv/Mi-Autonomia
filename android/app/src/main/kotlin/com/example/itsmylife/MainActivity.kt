@@ -43,6 +43,21 @@ class MainActivity : FlutterFragmentActivity() {
         aplicarFrecuenciaPantalla(preferirAltaFrecuencia)
     }
 
+    override fun onPause() {
+        super.onPause()
+        // Libera la fijación de 120 Hz al pasar a segundo plano para permitir
+        // ahorro energético del sistema / LTPO.
+        try {
+            val params = window.attributes
+            if (params.preferredDisplayModeId != 0 || params.preferredRefreshRate != 0f) {
+                params.preferredDisplayModeId = 0
+                params.preferredRefreshRate = 0f
+                window.attributes = params
+            }
+        } catch (_: Throwable) {
+        }
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CANAL_SOS)

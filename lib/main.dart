@@ -246,14 +246,56 @@ Future<void> main() async {
     });
   }
 
+  String? ultimaFirmaCiclo;
+  String? ultimaFirmaAgenda;
+  Timer? debounceNotifAgenda;
+
+  String firmaCiclo() {
+    final c = appState.cycle;
+    final fechas = c.inicios.map((d) => d.millisecondsSinceEpoch).join(',');
+    return '$fechas|${c.duracionRegla}';
+  }
+
+  String firmaAgenda() {
+    final t = appState.tasks
+        .map((e) => '${e.title}:${e.done}:${e.time?.hour}:${e.time?.minute}')
+        .join(';');
+    final r = appState.routines
+        .map(
+          (e) =>
+              '${e.id}:${e.title}:${e.time?.hour}:${e.time?.minute}:${e.specialDate?.millisecondsSinceEpoch}',
+        )
+        .join(';');
+    final ev = appState.calendarEvents
+        .map(
+          (e) =>
+              '${e.title}:${e.date.millisecondsSinceEpoch}:${e.time?.hour}:${e.time?.minute}',
+        )
+        .join(';');
+    return '$t|$r|$ev';
+  }
+
+  ultimaFirmaCiclo = firmaCiclo();
+  ultimaFirmaAgenda = firmaAgenda();
+
   appState.addListener(() {
-    PhoneNotificationService.instance.scheduleCycleReminder(appState.cycle);
+    final cicloActual = firmaCiclo();
+    if (cicloActual != ultimaFirmaCiclo) {
+      ultimaFirmaCiclo = cicloActual;
+      PhoneNotificationService.instance.scheduleCycleReminder(appState.cycle);
+    }
     suscribirClimaNotificaciones();
-    unawaited(
-      PhoneNotificationService.instance.actualizarNotificacionProximaActividad(
-        appState,
-      ),
-    );
+    final agendaActual = firmaAgenda();
+    if (agendaActual != ultimaFirmaAgenda) {
+      ultimaFirmaAgenda = agendaActual;
+      debounceNotifAgenda?.cancel();
+      debounceNotifAgenda = Timer(const Duration(milliseconds: 400), () {
+        unawaited(
+          PhoneNotificationService.instance
+              .actualizarNotificacionProximaActividad(appState),
+        );
+      });
+    }
     unawaited(
       DisplayRefreshService.instance.configurarFrecuencia(
         preferirAltaFrecuencia: !appState.accessibilityReduceMotion,
@@ -317,10 +359,39 @@ class _EstadoAplicacionItsMyLife extends State<AplicacionItsMyLife>
       widget.alarmaInicial == null && !widget.sosInicial;
   StreamSubscription<Uri?>? _clicsWidget;
 
+  // Instantánea de las únicas 6 propiedades que afectan al MaterialApp raíz:
+  // evita reconstruir todo el árbol de la app al cambiar tareas, agua o gastos.
+  late bool _darkMode = appState.darkMode;
+  late bool _highContrast = appState.accessibilityHighContrast;
+  late bool _reduceMotion = appState.accessibilityReduceMotion;
+  late double _escalaTexto = appState.escalaTexto;
+  late bool _registered = appState.registered;
+  late bool _pinEnabled = appState.pinEnabled;
+
+  void _alCambiarEstadoRaiz() {
+    if (!mounted) return;
+    final cambio = _darkMode != appState.darkMode ||
+        _highContrast != appState.accessibilityHighContrast ||
+        _reduceMotion != appState.accessibilityReduceMotion ||
+        _escalaTexto != appState.escalaTexto ||
+        _registered != appState.registered ||
+        _pinEnabled != appState.pinEnabled;
+    if (!cambio) return;
+    setState(() {
+      _darkMode = appState.darkMode;
+      _highContrast = appState.accessibilityHighContrast;
+      _reduceMotion = appState.accessibilityReduceMotion;
+      _escalaTexto = appState.escalaTexto;
+      _registered = appState.registered;
+      _pinEnabled = appState.pinEnabled;
+    });
+  }
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    appState.addListener(_alCambiarEstadoRaiz);
     try {
       _clicsWidget = HomeWidget.widgetClicked.listen(_manejarUriWidget);
     } catch (e) {
@@ -338,6 +409,7 @@ class _EstadoAplicacionItsMyLife extends State<AplicacionItsMyLife>
 
   @override
   void dispose() {
+    appState.removeListener(_alCambiarEstadoRaiz);
     _clicsWidget?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -347,11 +419,12 @@ class _EstadoAplicacionItsMyLife extends State<AplicacionItsMyLife>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.inactive) {
-      // Libera el sintetizador de voz al apagar pantalla o salir de la app
-      // para evitar consumo innecesario de batería y temperatura.
+      // Libera el sintetizador de voz y pausa pings DNS en segundo plano
+      // para evitar consumo innecesario de batería, módem y temperatura.
       unawaited(TtsService.instancia.detener());
+      EstadoConexion.instancia.pausar();
     } else if (state == AppLifecycleState.resumed) {
-      unawaited(EstadoConexion.instancia.revisar());
+      EstadoConexion.instancia.reanudar();
       AgendaWidgetService.instance.sincronizarDesdeWidget(appState);
       // Un vaso pudo anotarse desde la notificación con la app en segundo
       // plano: se relee el disco para no pisarlo.
@@ -361,56 +434,53 @@ class _EstadoAplicacionItsMyLife extends State<AplicacionItsMyLife>
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: appState,
-      builder: (context, _) => MaterialApp(
-        title: "It's my life",
-        debugShowCheckedModeBanner: false,
-        locale: const Locale('es', 'CL'),
-        supportedLocales: const [
-          Locale('es', 'CL'),
-          Locale('es'),
-        ],
-        localizationsDelegates: const [
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-        ],
-        navigatorKey: appNavigatorKey,
-        scaffoldMessengerKey: messengerKey,
-        theme: buildTheme(highContrast: appState.accessibilityHighContrast),
-        darkTheme: buildTheme(
-          dark: true,
-          highContrast: appState.accessibilityHighContrast,
-        ),
-        themeMode: appState.darkMode ? ThemeMode.dark : ThemeMode.light,
-        builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(
-            disableAnimations: appState.accessibilityReduceMotion,
-            // Letra del sistema × nivel elegido en Ajustes, máximo 2,0x.
-            textScaler: TextScaler.linear(
-              (MediaQuery.textScalerOf(context).scale(1) * appState.escalaTexto)
-                  .clamp(1.0, 2.0)
-                  .toDouble(),
-            ),
-          ),
-          child: child!,
-        ),
-        home: _showIntro
-            ? PantallaPresentacion(
-                onFinished: () => setState(() => _showIntro = false),
-              )
-            : !appState.registered
-            ? PantallaRegistro(onDone: () => setState(() => _unlocked = true))
-            : !appState.pinEnabled
-            ? PantallaInicio(onLock: () {})
-            : _unlocked
-            ? PantallaInicio(onLock: () => setState(() => _unlocked = false))
-            : PantallaBloqueo(
-                onUnlock: () => setState(() => _unlocked = true),
-                onReset: () => setState(() => _unlocked = false),
-              ),
+    return MaterialApp(
+      title: "It's my life",
+      debugShowCheckedModeBanner: false,
+      locale: const Locale('es', 'CL'),
+      supportedLocales: const [
+        Locale('es', 'CL'),
+        Locale('es'),
+      ],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      navigatorKey: appNavigatorKey,
+      scaffoldMessengerKey: messengerKey,
+      theme: buildTheme(highContrast: _highContrast),
+      darkTheme: buildTheme(
+        dark: true,
+        highContrast: _highContrast,
       ),
+      themeMode: _darkMode ? ThemeMode.dark : ThemeMode.light,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(
+          disableAnimations: _reduceMotion,
+          // Letra del sistema × nivel elegido en Ajustes, máximo 2,0x.
+          textScaler: TextScaler.linear(
+            (MediaQuery.textScalerOf(context).scale(1) * _escalaTexto)
+                .clamp(1.0, 2.0)
+                .toDouble(),
+          ),
+        ),
+        child: child!,
+      ),
+      home: _showIntro
+          ? PantallaPresentacion(
+              onFinished: () => setState(() => _showIntro = false),
+            )
+          : !_registered
+          ? PantallaRegistro(onDone: () => setState(() => _unlocked = true))
+          : !_pinEnabled
+          ? PantallaInicio(onLock: () {})
+          : _unlocked
+          ? PantallaInicio(onLock: () => setState(() => _unlocked = false))
+          : PantallaBloqueo(
+              onUnlock: () => setState(() => _unlocked = true),
+              onReset: () => setState(() => _unlocked = false),
+            ),
     );
   }
 }

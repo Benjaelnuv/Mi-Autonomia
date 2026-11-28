@@ -65,14 +65,16 @@ class _EstadoBarraAguaOndulante extends State<BarraAguaOndulante>
   void initState() {
     super.initState();
     _nivel.value = 1;
-    _sincronizarOnda();
+    // Sin bucle infinito en reposo: evita renderizar 120 FPS continuos cuando
+    // el usuario solo mira la pantalla. La onda se agita al cambiar los vasos.
+    if (!_reducir && widget.vasos > 0) {
+      _onda.forward(from: 0);
+    }
   }
 
   void _sincronizarOnda() {
-    if (_reducir) {
+    if (_reducir && _onda.isAnimating) {
       _onda.stop();
-    } else if (!_onda.isAnimating) {
-      _onda.repeat();
     }
   }
 
@@ -87,6 +89,7 @@ class _EstadoBarraAguaOndulante extends State<BarraAguaOndulante>
         _nivel.value = 1;
       } else {
         _nivel.forward(from: 0);
+        _onda.forward(from: 0);
       }
     }
   }
@@ -185,27 +188,18 @@ class _EstadoBarraAguaOndulante extends State<BarraAguaOndulante>
             ],
           ),
           const SizedBox(height: 10),
-          Container(
-            height: widget.altura,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: borde, width: 2),
-              color: oscuro ? const Color(0xFF0F172A) : const Color(0xFFF0F9FF),
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(20),
-              child: AnimatedBuilder(
-                animation: Listenable.merge([_onda, _nivel]),
-                builder: (context, _) => CustomPaint(
-                  painter: _PintorAgua(
-                    nivel: _nivelActual,
-                    fase: _onda.value * 2 * pi,
-                    amplitud: _reducir ? 0 : 6,
-                    metaFraccion: widget.metaVasos / _maximo,
-                    metaLograda: metaLograda,
-                    altoContraste: altoContraste,
-                    oscuro: oscuro,
-                  ),
+          RepaintBoundary(
+            child: Container(
+              height: widget.altura,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: borde, width: 2),
+                color: oscuro ? const Color(0xFF0F172A) : const Color(0xFFF0F9FF),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(20),
+                child: AnimatedBuilder(
+                  animation: Listenable.merge([_onda, _nivel]),
                   child: Center(
                     child: Container(
                       padding: const EdgeInsets.symmetric(
@@ -255,6 +249,18 @@ class _EstadoBarraAguaOndulante extends State<BarraAguaOndulante>
                         ),
                       ),
                     ),
+                  ),
+                  builder: (context, child) => CustomPaint(
+                    painter: _PintorAgua(
+                      nivel: _nivelActual,
+                      fase: _onda.value * 2 * pi,
+                      amplitud: _reducir ? 0 : 6,
+                      metaFraccion: widget.metaVasos / _maximo,
+                      metaLograda: metaLograda,
+                      altoContraste: altoContraste,
+                      oscuro: oscuro,
+                    ),
+                    child: child,
                   ),
                 ),
               ),

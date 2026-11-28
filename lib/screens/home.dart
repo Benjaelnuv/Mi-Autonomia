@@ -608,95 +608,59 @@ class _TarjetaAsistente extends StatefulWidget {
   State<_TarjetaAsistente> createState() => _TarjetaAsistenteState();
 }
 
-class _TarjetaAsistenteState extends State<_TarjetaAsistente>
-    with SingleTickerProviderStateMixin {
+class _TarjetaAsistenteState extends State<_TarjetaAsistente> {
   bool _pressed = false;
-  late final AnimationController _pulseController;
-  late final Animation<double> _scaleAnimation;
-
-  @override
-  void initState() {
-    super.initState();
-    _pulseController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1800),
-    );
-    _scaleAnimation = Tween<double>(begin: 1.0, end: 1.05).animate(
-      CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
-    );
-    if (!appState.accessibilityReduceMotion) {
-      _pulseController.repeat(reverse: true);
-    }
-    appState.addListener(_onAccessibilityChanged);
-  }
-
-  void _onAccessibilityChanged() {
-    if (appState.accessibilityReduceMotion) {
-      _pulseController.stop();
-    } else if (!_pulseController.isAnimating) {
-      _pulseController.repeat(reverse: true);
-    }
-  }
-
-  @override
-  void dispose() {
-    appState.removeListener(_onAccessibilityChanged);
-    _pulseController.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
     final reduceMotion = appState.accessibilityReduceMotion;
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        // Bocadillo estilo pop-up interactivo en escena
-        Container(
-          margin: const EdgeInsets.only(bottom: 6),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-          constraints: const BoxConstraints(maxWidth: 290),
-          decoration: BoxDecoration(
-            color: AppTokens.azul,
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFF009DFF).withValues(alpha: 0.35),
-                blurRadius: 8,
-                offset: const Offset(0, 3),
-              ),
-            ],
-          ),
-          child: const Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Flexible(
-                child: NoSplitText(
-                  '¡Tócame para hablar!',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
+    return RepaintBoundary(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          // Bocadillo estilo pop-up interactivo en escena
+          Container(
+            margin: const EdgeInsets.only(bottom: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            constraints: const BoxConstraints(maxWidth: 290),
+            decoration: BoxDecoration(
+              color: AppTokens.azul,
+              borderRadius: BorderRadius.circular(20),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF009DFF).withValues(alpha: 0.28),
+                  blurRadius: 6,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: NoSplitText(
+                    '¡Tócame para hablar!',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
-              ),
-              SizedBox(width: 6),
-              Icon(Icons.chat_bubble_rounded, color: Colors.white, size: 16),
-            ],
+                SizedBox(width: 6),
+                Icon(Icons.chat_bubble_rounded, color: Colors.white, size: 16),
+              ],
+            ),
           ),
-        ),
 
-        // Avatar 100% circular sin bordes blancos salientes
-        AnimatedScale(
-          scale: reduceMotion || !_pressed ? 1.0 : 0.92,
-          duration: reduceMotion
-              ? Duration.zero
-              : const Duration(milliseconds: 120),
-          curve: Curves.easeOut,
-          child: ScaleTransition(
-            scale: reduceMotion
-                ? const AlwaysStoppedAnimation(1.0)
-                : _scaleAnimation,
+          // Avatar 100% circular sin pulso infinito en reposo (evita gastar
+          // GPU/batería a 120 FPS continuos cuando nadie toca la pantalla).
+          AnimatedScale(
+            scale: reduceMotion || !_pressed ? 1.0 : 0.92,
+            duration: reduceMotion
+                ? Duration.zero
+                : const Duration(milliseconds: 120),
+            curve: Curves.easeOut,
             child: Semantics(
               button: true,
               label: 'Mi asistente. Tócame para hablar.',
@@ -725,10 +689,10 @@ class _TarjetaAsistenteState extends State<_TarjetaAsistente>
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: const Color(0xFF009DFF).withValues(alpha: 0.35),
-                        blurRadius: 14,
-                        spreadRadius: 2,
-                        offset: const Offset(0, 4),
+                        color: const Color(0xFF009DFF).withValues(alpha: 0.28),
+                        blurRadius: 10,
+                        spreadRadius: 1,
+                        offset: const Offset(0, 3),
                       ),
                     ],
                   ),
@@ -739,6 +703,8 @@ class _TarjetaAsistenteState extends State<_TarjetaAsistente>
                         'assets/Asistente/asistente.png',
                         width: 88,
                         height: 88,
+                        cacheWidth: 264,
+                        cacheHeight: 264,
                         fit: BoxFit.contain,
                         errorBuilder: (_, _, _) => const Icon(
                           Icons.support_agent_rounded,
@@ -752,24 +718,24 @@ class _TarjetaAsistenteState extends State<_TarjetaAsistente>
               ),
             ),
           ),
-        ),
-        const SizedBox(height: 8),
-        NoSplitText(
-          'Mi asistente',
-          style: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.w900,
-            color: contentColor(context),
+          const SizedBox(height: 8),
+          NoSplitText(
+            'Mi asistente',
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w900,
+              color: contentColor(context),
+            ),
           ),
-        ),
-        NoSplitText(
-          'Pregúntame lo que necesites',
-          style: TextStyle(
-            fontSize: 16,
-            color: contentColor(context).withValues(alpha: 0.75),
+          NoSplitText(
+            'Pregúntame lo que necesites',
+            style: TextStyle(
+              fontSize: 16,
+              color: contentColor(context).withValues(alpha: 0.75),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -799,7 +765,7 @@ class _TarjetaExpandible extends StatelessWidget {
   final Widget Function() pantalla;
   final Future<bool> Function(BuildContext context)? guardia;
 
-  static const duracion = Duration(milliseconds: 520);
+  static const duracion = Duration(milliseconds: 340);
 
   Future<bool> _puedeAbrir(BuildContext context) async {
     HapticFeedback.selectionClick();

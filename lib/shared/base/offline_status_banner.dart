@@ -6,13 +6,15 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_tokens.dart';
 
-/// Estado de conexión muy simple (sin paquetes extra): cada 20 s intenta
-/// resolver un dominio. En web o en pruebas se asume que hay conexión.
+/// Estado de conexión liviano y respetuoso de batería:
+/// - Estando online revisa cada 60 s (en vez de despertar el módem cada 20 s).
+/// - Estando offline revisa cada 20 s para detectar la vuelta rápido.
+/// - Se pausa por completo cuando la app pasa a segundo plano (`pausar()`).
 class EstadoConexion extends ValueNotifier<bool> {
   EstadoConexion._() : super(true) {
     if (!kIsWeb && !_enPruebas) {
       unawaited(revisar());
-      _timer = Timer.periodic(const Duration(seconds: 20), (_) => revisar());
+      _programarSiguiente();
     }
   }
 
@@ -26,15 +28,43 @@ class EstadoConexion extends ValueNotifier<bool> {
     'google.com',
   ];
 
+  static const _intervaloOnline = Duration(seconds: 60);
+  static const _intervaloOffline = Duration(seconds: 20);
+
   Timer? _timer;
   int _fallosConsecutivos = 0;
+  bool _pausado = false;
+  bool _revisando = false;
+
+  void _programarSiguiente() {
+    _timer?.cancel();
+    if (_pausado || kIsWeb || _enPruebas) return;
+    final intervalo = value ? _intervaloOnline : _intervaloOffline;
+    _timer = Timer(intervalo, () {
+      unawaited(revisar());
+    });
+  }
+
+  /// Detiene las revisiones DNS cuando la app está en segundo plano.
+  void pausar() {
+    _pausado = true;
+    _timer?.cancel();
+    _timer = null;
+  }
+
+  /// Reanuda la supervisión y valida conexión al volver a primer plano.
+  void reanudar() {
+    if (kIsWeb || _enPruebas) return;
+    _pausado = false;
+    unawaited(revisar());
+  }
 
   Future<bool> _haySalidaRed() async {
     for (final host in _hostsPrueba) {
       try {
         final r = await InternetAddress.lookup(
           host,
-        ).timeout(const Duration(seconds: 5));
+        ).timeout(const Duration(seconds: 4));
         if (r.isNotEmpty && r.first.rawAddress.isNotEmpty) {
           return true;
         }
@@ -46,17 +76,24 @@ class EstadoConexion extends ValueNotifier<bool> {
   }
 
   Future<void> revisar() async {
-    final ok = await _haySalidaRed();
-    if (ok) {
-      _fallosConsecutivos = 0;
-      value = true;
-      return;
-    }
-    // Exige 2 chequeos fallidos seguidos para evitar falsos "Sin internet"
-    // por microcortes de DNS o al reanudar la app con Wi-Fi/datos activos.
-    _fallosConsecutivos++;
-    if (_fallosConsecutivos >= 2) {
-      value = false;
+    if (_revisando) return;
+    _revisando = true;
+    try {
+      final ok = await _haySalidaRed();
+      if (ok) {
+        _fallosConsecutivos = 0;
+        value = true;
+        return;
+      }
+      // Exige 2 chequeos fallidos seguidos para evitar falsos "Sin internet"
+      // por microcortes de DNS o al reanudar la app con Wi-Fi/datos activos.
+      _fallosConsecutivos++;
+      if (_fallosConsecutivos >= 2) {
+        value = false;
+      }
+    } finally {
+      _revisando = false;
+      _programarSiguiente();
     }
   }
 

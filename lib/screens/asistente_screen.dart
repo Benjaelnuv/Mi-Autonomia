@@ -1192,26 +1192,24 @@ class _GatitoAvatarAnimado extends StatefulWidget {
 class _GatitoAvatarAnimadoState extends State<_GatitoAvatarAnimado>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
-  late final Animation<double> _flotacion;
   late final Animation<double> _pulso;
+
+  bool get _debeAnimar =>
+      !widget.reduceMotion && (widget.escuchando || widget.cargando);
 
   @override
   void initState() {
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1600),
+      duration: const Duration(milliseconds: 1200),
     );
-    _flotacion = Tween<double>(
-      begin: 0,
-      end: -7,
-    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
     _pulso = Tween<double>(
       begin: 1.0,
-      end: 1.08,
+      end: 1.06,
     ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
 
-    if (!widget.reduceMotion) {
+    if (_debeAnimar) {
       _controller.repeat(reverse: true);
     }
   }
@@ -1219,10 +1217,11 @@ class _GatitoAvatarAnimadoState extends State<_GatitoAvatarAnimado>
   @override
   void didUpdateWidget(covariant _GatitoAvatarAnimado oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.reduceMotion) {
-      if (_controller.isAnimating) _controller.stop();
-    } else {
+    if (_debeAnimar) {
       if (!_controller.isAnimating) _controller.repeat(reverse: true);
+    } else if (_controller.isAnimating) {
+      _controller.stop();
+      _controller.value = 0;
     }
   }
 
@@ -1234,17 +1233,15 @@ class _GatitoAvatarAnimadoState extends State<_GatitoAvatarAnimado>
 
   @override
   Widget build(BuildContext context) {
-    if (widget.reduceMotion) {
-      return _buildContainer(0, 1.0);
+    final cuerpo = _buildContainer(0, 1.0);
+    if (!_debeAnimar) {
+      return RepaintBoundary(child: cuerpo);
     }
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, _) {
-        final animandoEstado = widget.escuchando || widget.cargando;
-        final dy = animandoEstado ? 0.0 : _flotacion.value;
-        final scale = animandoEstado ? _pulso.value : 1.0;
-        return _buildContainer(dy, scale);
-      },
+    return RepaintBoundary(
+      child: ScaleTransition(
+        scale: _pulso,
+        child: cuerpo,
+      ),
     );
   }
 
