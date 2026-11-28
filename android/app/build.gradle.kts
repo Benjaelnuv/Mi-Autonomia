@@ -32,6 +32,29 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+
+        // Solo idiomas en español (descarta +80 idiomas no usados de Play Services/Material).
+        resourceConfigurations += listOf("es")
+
+        // Excluye x86_64 (emuladores de PC, ~22 MB) manteniendo 100 % de teléfonos
+        // Android reales de 64 bits (arm64-v8a) y 32 bits (armeabi-v7a).
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+        }
+    }
+
+    packaging {
+        // Comprime las librerías nativas .so dentro del APK (reduce ~55 % el peso de descarga).
+        jniLibs {
+            useLegacyPackaging = true
+        }
+        resources {
+            excludes += setOf(
+                "DebugProbesKt.bin",
+                "META-INF/AL2.0",
+                "META-INF/LGPL2.1",
+            )
+        }
     }
 
     buildTypes {
@@ -39,6 +62,12 @@ android {
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = signingConfigs.getByName("debug")
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
         }
     }
 }
