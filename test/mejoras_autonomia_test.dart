@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:itsmylife/core/state.dart';
@@ -12,6 +14,7 @@ import 'package:itsmylife/features/pictogramas/guia_viaje_metro.dart';
 import 'package:itsmylife/features/pictogramas/pantalla_guia_viaje.dart';
 import 'package:itsmylife/features/salud/remedios_model.dart';
 import 'package:itsmylife/screens/settings.dart';
+import 'package:itsmylife/services/actualizacion_service.dart';
 import 'package:itsmylife/services/display_refresh_service.dart';
 import 'package:itsmylife/services/phone_notification_service.dart';
 import 'package:itsmylife/services/storage_service.dart';
@@ -420,6 +423,77 @@ void main() {
         SpeechTextNormalizer.normalizar('Providencia · ~20 min · 24°C'),
         'Providencia, cerca de 20 minutos, 24 grados.',
       );
+    });
+  });
+
+  group('Actualizaciones por GitHub Releases (APK directo)', () {
+    test('compara versiones SemVer y pre-releases correctamente', () {
+      expect(
+        ActualizacionService.esVersionMasNueva('0.9.0-beta.3', 'v0.9.0-beta.4'),
+        isTrue,
+      );
+      expect(
+        ActualizacionService.esVersionMasNueva('0.9.0-beta.3', '0.9.0-beta.10'),
+        isTrue,
+      );
+      expect(
+        ActualizacionService.esVersionMasNueva('0.9.0-beta.9', 'v0.9.0'),
+        isTrue,
+      );
+      expect(
+        ActualizacionService.esVersionMasNueva('0.9.0-beta.3', 'v0.9.0-beta.3'),
+        isFalse,
+      );
+      expect(
+        ActualizacionService.esVersionMasNueva('0.9.0', 'v0.9.0-beta.9'),
+        isFalse,
+      );
+    });
+
+    test('elige únicamente el asset .apk e ignora borradores o .zip', () async {
+      final mockClient = MockClient((_) async {
+        return http.Response(
+          '''
+          [
+            {
+              "tag_name": "v0.9.0-beta.5",
+              "draft": true,
+              "html_url": "https://github.com/Benjaelnuv/Mi-Autonomia/releases/tag/v0.9.0-beta.5",
+              "assets": [
+                {"name": "Mi-Autonomia.apk", "browser_download_url": "https://example.com/draft.apk"}
+              ]
+            },
+            {
+              "tag_name": "v0.9.0-beta.4",
+              "draft": false,
+              "prerelease": true,
+              "html_url": "https://github.com/Benjaelnuv/Mi-Autonomia/releases/tag/v0.9.0-beta.4",
+              "body": "Mejoras de voz y calendario",
+              "assets": [
+                {"name": "source.zip", "browser_download_url": "https://example.com/source.zip"},
+                {"name": "Mi-Autonomia-v0.9.0-beta.4.apk", "browser_download_url": "https://github.com/Benjaelnuv/Mi-Autonomia/releases/download/v0.9.0-beta.4/Mi-Autonomia-v0.9.0-beta.4.apk"}
+              ]
+            }
+          ]
+          ''',
+          200,
+        );
+      });
+
+      final info = await ActualizacionService.instancia.buscarActualizacion(
+        cliente: mockClient,
+        versionInstalada: '0.9.0-beta.3',
+      );
+      expect(info, isNotNull);
+      expect(info!.version, '0.9.0-beta.4');
+      expect(info.nombreArchivoApk, 'Mi-Autonomia-v0.9.0-beta.4.apk');
+      expect(info.urlDescargaApk.toString(), endsWith('.apk'));
+
+      final sinCambio = await ActualizacionService.instancia.buscarActualizacion(
+        cliente: mockClient,
+        versionInstalada: '0.9.0-beta.4',
+      );
+      expect(sinCambio, isNull);
     });
   });
 }

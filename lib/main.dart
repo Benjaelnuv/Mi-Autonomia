@@ -19,6 +19,7 @@ import 'screens/home.dart';
 import 'screens/intro.dart';
 import 'screens/lock.dart';
 import 'screens/register.dart';
+import 'services/actualizacion_service.dart';
 import 'services/agenda_widget_service.dart';
 import 'services/alarma_rutinas_service.dart';
 import 'services/display_refresh_service.dart';
@@ -280,6 +281,9 @@ Future<void> main() async {
   // Sincronización inicial del widget de Android
   await AgendaWidgetService.instance.sincronizarDesdeWidget(appState);
   await AgendaWidgetService.instance.actualizarWidget(appState);
+
+  // Revisión liviana (1 vez cada 12 h) de nuevas versiones APK en GitHub Releases.
+  unawaited(ActualizacionService.instancia.revisarEnSegundoPlano());
 
   runApp(
     AplicacionItsMyLife(

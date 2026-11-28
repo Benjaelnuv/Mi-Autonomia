@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../data/comunas_santiago.dart';
 import '../models/clima_model.dart';
+import '../services/actualizacion_service.dart';
 import '../services/firestore_service.dart';
 import '../services/location_weather_service.dart';
 import '../shared/widgets/boton_fisico_spring.dart';
@@ -74,6 +75,7 @@ class PantallaInicio extends StatelessWidget {
                             _open(context, const PantallaConfiguracion()),
                         onOpenPinSetup: () => _mostrarDialogoCrearPin(context),
                       ),
+                      const _BannerActualizacionDisponible(),
                       if (appState.inicioSueno != null) ...[
                         const SizedBox(height: 12),
                         Container(
@@ -228,6 +230,90 @@ class PantallaInicio extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Aviso accesible en Inicio cuando hay una versión más nueva en GitHub Releases.
+class _BannerActualizacionDisponible extends StatelessWidget {
+  const _BannerActualizacionDisponible();
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<InfoActualizacion?>(
+      valueListenable: ActualizacionService.instancia.disponible,
+      builder: (context, info, _) {
+        if (info == null) return const SizedBox.shrink();
+        final isDark = Theme.of(context).brightness == Brightness.dark;
+        return Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: Container(
+            key: const Key('inicio_banner_actualizacion'),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF1E3A5F) : const Color(0xFFEFF6FF),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: kBlue, width: 2),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.system_update_rounded,
+                      color: kBlue,
+                      size: 30,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: NoSplitText(
+                        'Nueva versión disponible (v${info.version})',
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                const NoSplitText(
+                  'Hay mejoras listas para tu aplicación. Tus datos se mantienen guardados.',
+                  style: TextStyle(fontSize: 15),
+                ),
+                const SizedBox(height: 12),
+                ResponsiveButtonPair(
+                  principal: DebouncedButton(
+                    key: const Key('inicio_descargar_actualizacion'),
+                    texto: 'Descargar actualización',
+                    icono: Icons.download_rounded,
+                    color: kBlue,
+                    alTocar: () async {
+                      final ok = await ActualizacionService.instancia
+                          .abrirDescarga(info);
+                      if (!ok) {
+                        showNotice(
+                          'No se pudo abrir la descarga. Intenta desde Ajustes.',
+                          color: kRed,
+                        );
+                      }
+                    },
+                  ),
+                  secundario: DebouncedButton(
+                    key: const Key('inicio_posponer_actualizacion'),
+                    texto: 'Más tarde',
+                    icono: Icons.schedule_rounded,
+                    contorno: true,
+                    alTocar: () => ActualizacionService.instancia
+                        .descartarAviso(info.version),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

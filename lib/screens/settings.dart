@@ -5,6 +5,7 @@ import '../features/settings/settings_controller.dart';
 import '../core/mixins.dart';
 import '../core/state.dart';
 import '../core/theme.dart';
+import '../services/actualizacion_service.dart';
 import '../services/contactos_service.dart';
 import '../services/voz/tts_service.dart';
 import '../shared/base/base.dart';
@@ -276,13 +277,7 @@ class _EstadoPantallaConfiguracion extends State<PantallaConfiguracion>
             const SizedBox(height: 20),
             const NotaPrivacidad(),
             const SizedBox(height: 16),
-            const Center(
-              child: NoSplitText(
-                'Versión 0.9.0 beta 2 · Pre\u2011release',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-              ),
-            ),
+            const _TarjetaActualizacion(),
           ],
         ),
       ),
@@ -811,6 +806,123 @@ class _EstadoHojaEditarContactoEmergencia
           onPressed: _guardar,
         ),
       ],
+    );
+  }
+}
+
+/// Tarjeta de versión y búsqueda manual de actualizaciones desde GitHub Releases.
+class _TarjetaActualizacion extends StatefulWidget {
+  const _TarjetaActualizacion();
+
+  @override
+  State<_TarjetaActualizacion> createState() => _EstadoTarjetaActualizacion();
+}
+
+class _EstadoTarjetaActualizacion extends State<_TarjetaActualizacion> {
+  bool _revisando = false;
+
+  Future<void> _buscar() async {
+    if (_revisando) return;
+    HapticFeedback.selectionClick();
+    setState(() => _revisando = true);
+    try {
+      final info = await ActualizacionService.instancia.revisarManual();
+      if (!mounted) return;
+      if (info == null) {
+        showNotice(
+          'Tu aplicación ya está al día (v${ActualizacionService.versionActual}).',
+          color: kGreen,
+          icon: Icons.verified_rounded,
+        );
+      } else {
+        showNotice(
+          'Hay una versión nueva disponible (v${info.version}).',
+          color: kBlue,
+          icon: Icons.system_update_rounded,
+        );
+      }
+    } catch (_) {
+      if (!mounted) return;
+      showNotice(
+        'No pude revisar ahora. Intenta cuando tengas internet.',
+        color: kRed,
+        icon: Icons.wifi_off_rounded,
+      );
+    } finally {
+      if (mounted) setState(() => _revisando = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<InfoActualizacion?>(
+      valueListenable: ActualizacionService.instancia.disponible,
+      builder: (context, info, _) {
+        return Card(
+          key: const Key('ajustes_tarjeta_actualizacion'),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Center(
+                  child: NoSplitText(
+                    ActualizacionService.etiquetaVersionActual,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                if (info != null) ...[
+                  NoSplitText(
+                    'Nueva versión lista: v${info.version}. Tus datos se mantienen guardados.',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: kBlue,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  DebouncedButton(
+                    key: const Key('ajustes_descargar_actualizacion'),
+                    texto: 'Descargar actualización',
+                    icono: Icons.download_rounded,
+                    color: kBlue,
+                    alTocar: () async {
+                      final ok = await ActualizacionService.instancia
+                          .abrirDescarga(info);
+                      if (!ok) {
+                        showNotice(
+                          'No se pudo abrir la descarga del archivo.',
+                          color: kRed,
+                        );
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                OutlinedButton.icon(
+                  key: const Key('ajustes_buscar_actualizacion'),
+                  onPressed: _revisando ? null : _buscar,
+                  icon: _revisando
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.system_update_rounded),
+                  label: NoSplitText(
+                    _revisando
+                        ? 'Buscando actualización...'
+                        : 'Buscar actualizaciones',
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }
