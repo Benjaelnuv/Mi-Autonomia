@@ -15,6 +15,8 @@ import 'package:itsmylife/screens/settings.dart';
 import 'package:itsmylife/services/display_refresh_service.dart';
 import 'package:itsmylife/services/phone_notification_service.dart';
 import 'package:itsmylife/services/storage_service.dart';
+import 'package:itsmylife/services/voz/speech_text_normalizer.dart';
+import 'package:itsmylife/services/voz/tts_service.dart';
 
 void main() {
   group('Guía de viaje Metro de Santiago', () {
@@ -387,6 +389,37 @@ void main() {
       );
       expect(fechaDesdeIso, DateTime(2026, 12, 8));
       expect(fechaDesdeIso.weekday, DateTime.tuesday);
+    });
+  });
+
+  group('TTS humano y eficiente (sin sobrecalentamiento)', () {
+    test('prioriza voces locales neurales en español sobre red o antiguas', () {
+      final voces = TtsService.ordenarVocesNaturales([
+        {'name': 'en-us-x-sfg-local', 'locale': 'en-US'},
+        {'name': 'es-es-x-compact', 'locale': 'es-ES'},
+        {
+          'name': 'es-us-x-sfb-network',
+          'locale': 'es-US',
+          'networkConnectionRequired': true,
+        },
+        {'name': 'es-us-x-sfb-local', 'locale': 'es-US'},
+        {'name': 'es-cl-x-esd-local', 'locale': 'es-CL'},
+      ]);
+
+      expect(voces.length, 4);
+      expect(voces.first.nombre, 'es-cl-x-esd-local');
+      expect(voces.first.esLocal, isTrue);
+      expect(voces.first.esNeural, isTrue);
+      expect(voces.first.etiqueta, contains('Chile'));
+      expect(voces[1].nombre, 'es-us-x-sfb-local');
+      expect(voces.last.nombre, 'es-es-x-compact');
+    });
+
+    test('inserta pausas naturales y lee unidades de forma humana', () {
+      expect(
+        SpeechTextNormalizer.normalizar('Providencia · ~20 min · 24°C'),
+        'Providencia, cerca de 20 minutos, 24 grados.',
+      );
     });
   });
 }

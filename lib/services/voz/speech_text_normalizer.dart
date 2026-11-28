@@ -1,8 +1,11 @@
-/// Prepara un texto para que la voz lo lea claro y sin símbolos raros.
+/// Prepara un texto para que la voz suene humana, pausada y sin símbolos raros.
 ///
 /// - Quita emojis y símbolos decorativos (la voz no los lee bien).
+/// - Convierte separadores visuales (`·`, `•`, `—`, `|`, saltos de línea) en
+///   pausas respiratorias suaves (`, `) para evitar lectura monótona de corrido.
 /// - "$90.000" → "90 mil pesos"; "$12.500" → "12.500 pesos".
 /// - "14:30" → "14 y 30"; "L4A" → "Línea 4 A"; "133" → "uno, tres, tres".
+/// - Expande unidades comunes (`°C`/`°`, `~`, `min` tras número) a español natural.
 /// - Une espacios repetidos y asegura punto final para una pausa natural.
 abstract final class SpeechTextNormalizer {
   static final RegExp _emoji = RegExp(
@@ -13,8 +16,14 @@ abstract final class SpeechTextNormalizer {
   static final RegExp _hora = RegExp(r'\b([01]?[0-9]|2[0-3]):([0-5][0-9])\b');
   static final RegExp _linea = RegExp(r'\bL([1-6])(A?)\b');
   static final RegExp _emergencia = RegExp(r'\b133\b');
-  static final RegExp _simbolos = RegExp(r'[*_#~`|<>{}\[\]•·→➔]');
+  static final RegExp _grados = RegExp(r'(-?\d+)\s*°\s?[Cc]?');
+  static final RegExp _aprox = RegExp(r'~\s*(\d+)');
+  static final RegExp _minutos = RegExp(r'\b(\d+)\s*min\b', caseSensitive: false);
+  static final RegExp _pausasVisuales = RegExp(r'\s*(?:[·•—–|→➔]|\r?\n)+\s*');
+  static final RegExp _simbolos = RegExp(r'[*_#`<>\{\}\[\]]');
   static final RegExp _espacios = RegExp(r'\s+');
+  static final RegExp _espacioAntesPuntuacion = RegExp(r'\s+([,.;:!?])');
+  static final RegExp _comasDuplicadas = RegExp(r',\s*([,.;:!?])');
 
   static String normalizar(String texto) {
     var t = texto.replaceAll(_emoji, ' ');
@@ -29,8 +38,16 @@ abstract final class SpeechTextNormalizer {
       (m) => 'Línea ${m[1]}${m[2]!.isEmpty ? '' : ' A'}',
     );
     t = t.replaceAll(_emergencia, 'uno, tres, tres');
+    t = t.replaceAllMapped(_grados, (m) => '${m[1]} grados');
+    t = t.replaceAllMapped(_aprox, (m) => 'cerca de ${m[1]}');
+    t = t.replaceAllMapped(_minutos, (m) => '${m[1]} minutos');
     t = t.replaceAll('&', ' y ').replaceAll('%', ' por ciento');
-    t = t.replaceAll(_simbolos, ' ').replaceAll(_espacios, ' ').trim();
+    t = t.replaceAll(_pausasVisuales, ', ');
+    t = t.replaceAll(_simbolos, ' ');
+    t = t.replaceAll(_espacios, ' ').trim();
+    t = t.replaceAll(_espacioAntesPuntuacion, r'$1');
+    t = t.replaceAll(_comasDuplicadas, r'$1');
+    t = t.replaceFirst(RegExp(r'^[,;\s]+'), '').trim();
     if (t.isEmpty) return t;
     final ultimo = t[t.length - 1];
     if (!'.!?¡¿,;:'.contains(ultimo)) t = '$t.';

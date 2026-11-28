@@ -25,6 +25,7 @@ import 'services/display_refresh_service.dart';
 import 'services/storage_service.dart';
 import 'services/firestore_service.dart';
 import 'services/phone_notification_service.dart';
+import 'services/voz/tts_service.dart';
 import 'shared/base/offline_status_banner.dart';
 import 'shared/widgets/celebracion_logro.dart';
 import 'core/state.dart';
@@ -340,7 +341,12 @@ class _EstadoAplicacionItsMyLife extends State<AplicacionItsMyLife>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive) {
+      // Libera el sintetizador de voz al apagar pantalla o salir de la app
+      // para evitar consumo innecesario de batería y temperatura.
+      unawaited(TtsService.instancia.detener());
+    } else if (state == AppLifecycleState.resumed) {
       unawaited(EstadoConexion.instancia.revisar());
       AgendaWidgetService.instance.sincronizarDesdeWidget(appState);
       // Un vaso pudo anotarse desde la notificación con la app en segundo

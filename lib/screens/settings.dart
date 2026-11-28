@@ -438,15 +438,36 @@ class _TamanoLetra extends StatelessWidget {
   }
 }
 
-/// Velocidad de la voz en porcentaje (50% a 150%) y botón para probarla.
-class _AjustesVoz extends StatelessWidget {
+/// Velocidad de la voz en porcentaje (50% a 150%), selector de voz natural
+/// local (sin sobrecalentar el teléfono) y botón para probarla.
+class _AjustesVoz extends StatefulWidget {
   const _AjustesVoz({required this.velocidadVoz});
 
   final double velocidadVoz;
 
   @override
+  State<_AjustesVoz> createState() => _EstadoAjustesVoz();
+}
+
+class _EstadoAjustesVoz extends State<_AjustesVoz> {
+  List<VozEspanol> _voces = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _cargarVoces();
+  }
+
+  Future<void> _cargarVoces() async {
+    final voces = await TtsService.instancia.vocesNaturalesEnEspanol(maximo: 4);
+    if (!mounted || voces.isEmpty) return;
+    setState(() => _voces = voces);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final porcentaje = (velocidadVoz * 200).round().clamp(50, 150);
+    final porcentaje = (widget.velocidadVoz * 200).round().clamp(50, 150);
+    final preferida = appState.vozPreferida;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -459,7 +480,7 @@ class _AjustesVoz extends StatelessWidget {
                 SizedBox(width: 12),
                 Expanded(
                   child: NoSplitText(
-                    'Velocidad de la voz',
+                    'Velocidad y voz natural',
                     style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
                   ),
                 ),
@@ -505,10 +526,41 @@ class _AjustesVoz extends StatelessWidget {
                       ),
               ),
             ),
-            const SizedBox(height: 8),
+            if (_voces.length > 1) ...[
+              const SizedBox(height: 12),
+              const NoSplitText(
+                'Tipo de voz:',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  ChoiceChip(
+                    label: const Text('Automática (más natural)'),
+                    selected: preferida == null,
+                    onSelected: (_) {
+                      HapticFeedback.selectionClick();
+                      appState.setVozPreferida(null);
+                    },
+                  ),
+                  for (final v in _voces)
+                    ChoiceChip(
+                      label: Text(v.etiqueta),
+                      selected: preferida == v.nombre,
+                      onSelected: (_) {
+                        HapticFeedback.selectionClick();
+                        appState.setVozPreferida(v.nombre);
+                      },
+                    ),
+                ],
+              ),
+            ],
+            const SizedBox(height: 10),
             OutlinedButton.icon(
               onPressed: () => TtsService.instancia.hablar(
-                'Hola. Así suena mi voz al $porcentaje por ciento.',
+                'Hola, así suena mi voz al $porcentaje por ciento. Puedo leerte tus tareas, el clima y tus rutas.',
               ),
               icon: const Icon(Icons.volume_up_rounded),
               label: const NoSplitText('Probar la voz'),
