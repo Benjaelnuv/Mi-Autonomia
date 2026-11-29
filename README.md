@@ -23,7 +23,7 @@ Funciona **sin necesidad de conexión permanente a internet** (*offline-first*),
 | **Mi tiempo libre** | Panoramas accesibles en Santiago, catálogo **En casa** conectado a Firestore (actualizado mensualmente con películas, videojuegos accesibles y actividades offline-first), mapa con ubicación real y botón de auxilio **SOS** accesible sin PIN. |
 | **Mi asistente** | Asistente interactivo por voz o texto que responde sobre clima, ropa, tareas, calendario, **feriados y turnos laborales**, ahorros y agua; además permite **ejecutar acciones directas con confirmación en 1 toque** (anotar agua, agregar tareas, registrar gastos o ingresos). |
 | **Widgets de Android** | Widget de Agenda y Agua en la pantalla principal (con antispam y límite diario) y Widget SOS 2×2 de acceso inmediato. |
-| **Actualizaciones in-app** | Revisión liviana contra **GitHub Releases** (máximo 1 vez cada 12 h en segundo plano y botón manual en **Ajustes**) con descarga directa del archivo `.apk` para actualizar encima conservando los datos locales. |
+| **Actualizaciones in-app** | Al abrir la aplicación verifica nuevas versiones en **GitHub Releases** y guía la descarga e instalación **nativa dentro de la app** (sin abrir Chrome), con barra de progreso en tiempo real, lectura en voz alta y 3 pasos bajo estándar **SENADIS / Lectura Fácil**, conservando todos los datos. |
 
 ---
 

@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -12,10 +14,11 @@ class InfoActualizacion {
     required this.urlDescargaApk,
     required this.urlPaginaRelease,
     this.nombreArchivoApk,
+    this.tamanoBytes,
     this.notas = '',
   });
 
-  /// Etiqueta de versión limpia (ej. `0.9.0-beta.4`).
+  /// Etiqueta de versión limpia (ej. `0.9.0-beta.6`).
   final String version;
 
   /// Enlace directo al archivo `.apk` del release (nunca el `.zip` de código).
@@ -25,75 +28,254 @@ class InfoActualizacion {
   final Uri urlPaginaRelease;
 
   final String? nombreArchivoApk;
+  final int? tamanoBytes;
   final String notas;
+
+  /// Tamaño aproximado en MB en lenguaje claro (ej. `21.2 MB`).
+  String? get tamanoLegible {
+    final b = tamanoBytes;
+    if (b == null || b <= 0) return null;
+    final mb = b / (1024 * 1024);
+    return '${mb.toStringAsFixed(1)} MB';
+  }
 }
 
-/// Revisa de forma liviana y respetuosa de batería si existe una versión más
-/// nueva de Mi Autonomía en GitHub Releases con un archivo `.apk` listo para
-/// descargar e instalar sin perder datos.
+/// Fases del flujo guiado de actualización nativa (sin abrir navegador).
+enum FaseActualizacion {
+  disponible,
+  descargando,
+  requierePermiso,
+  listoParaInstalar,
+  cancelado,
+  error,
+}
+
+/// Evento de progreso en tiempo real emitido durante la descarga nativa del APK.
+class ProgresoActualizacion {
+  const ProgresoActualizacion({
+    required this.fase,
+    this.porcentaje = 0.0,
+    this.descargados = 0,
+    this.total = -1,
+    this.rutaApk,
+    this.mensajeError,
+  });
+
+  final FaseActualizacion fase;
+
+  /// Entre `0.0` y `1.0`, o negativo si el servidor no envió `Content-Length`.
+  final double porcentaje;
+  final int descargados;
+  final int total;
+  final String? rutaApk;
+  final String? mensajeError;
+
+  int get porcentajeEntero =>
+      porcentaje < 0 ? 0 : (porcentaje * 100).round().clamp(0, 100);
+
+  String get resumenMb {
+    final descMb = descargados / (1024 * 1024);
+    if (total > 0) {
+      final totalMb = total / (1024 * 1024);
+      return '${descMb.toStringAsFixed(1)} MB de ${totalMb.toStringAsFixed(1)} MB';
+    }
+    if (descargados > 0) {
+      return '${descMb.toStringAsFixed(1)} MB descargados';
+    }
+    return 'Preparando descarga...';
+  }
+
+  factory ProgresoActualizacion.desdeEvento(dynamic evento) {
+    if (evento is! Map) {
+      return const ProgresoActualizacion(fase: FaseActualizacion.descargando);
+    }
+    final estado = (evento['estado'] ?? '').toString();
+    final porcentaje = (evento['porcentaje'] as num?)?.toDouble() ?? 0.0;
+    final descargados = (evento['descargados'] as num?)?.toInt() ?? 0;
+    final total = (evento['total'] as num?)?.toInt() ?? -1;
+    final ruta = evento['ruta']?.toString();
+    final error = evento['error']?.toString();
+
+    return switch (estado) {
+      'descargando' => ProgresoActualizacion(
+        fase: FaseActualizacion.descargando,
+        porcentaje: porcentaje,
+        descargados: descargados,
+        total: total,
+      ),
+      'descargado' => ProgresoActualizacion(
+        fase: FaseActualizacion.listoParaInstalar,
+        porcentaje: 1.0,
+        descargados: descargados,
+        total: total,
+        rutaApk: ruta,
+      ),
+      'cancelado' => const ProgresoActualizacion(
+        fase: FaseActualizacion.cancelado,
+      ),
+      'error' => ProgresoActualizacion(
+        fase: FaseActualizacion.error,
+        mensajeError: error,
+      ),
+      _ => ProgresoActualizacion(
+        fase: FaseActualizacion.descargando,
+        porcentaje: porcentaje,
+        descargados: descargados,
+        total: total,
+      ),
+    };
+  }
+}
+
+/// Puente abstracto para descargar e instalar el APK de forma nativa en Android
+/// (permite pruebas unitarias y de widgets sin teléfono real).
+abstract class InstaladorNativoApk {
+  bool get disponibleEnPlataforma;
+  Stream<ProgresoActualizacion> get flujoProgreso;
+  Future<bool> puedeInstalarPaquetes();
+  Future<bool> abrirPermisoInstalar();
+  Future<bool> iniciarDescarga(InfoActualizacion info);
+  Future<void> cancelarDescarga();
+  Future<bool> instalarApk(String ruta);
+  Future<void> limpiarCacheApk();
+}
+
+class _InstaladorNativoAndroid implements InstaladorNativoApk {
+  static const _canal = MethodChannel('itsmylife/actualizacion');
+  static const _canalProgreso = EventChannel('itsmylife/actualizacion_progreso');
+
+  @override
+  bool get disponibleEnPlataforma =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
+  @override
+  Stream<ProgresoActualizacion> get flujoProgreso => _canalProgreso
+      .receiveBroadcastStream()
+      .map(ProgresoActualizacion.desdeEvento);
+
+  @override
+  Future<bool> puedeInstalarPaquetes() async {
+    if (!disponibleEnPlataforma) return false;
+    try {
+      return await _canal.invokeMethod<bool>('puedeInstalarPaquetes') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> abrirPermisoInstalar() async {
+    if (!disponibleEnPlataforma) return false;
+    try {
+      return await _canal.invokeMethod<bool>('abrirPermisoInstalar') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> iniciarDescarga(InfoActualizacion info) async {
+    if (!disponibleEnPlataforma) return false;
+    try {
+      return await _canal.invokeMethod<bool>('descargarApk', {
+            'url': info.urlDescargaApk.toString(),
+            'tamanoEsperado': info.tamanoBytes ?? -1,
+          }) ??
+          false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Future<void> cancelarDescarga() async {
+    if (!disponibleEnPlataforma) return;
+    try {
+      await _canal.invokeMethod<bool>('cancelarDescarga');
+    } catch (_) {}
+  }
+
+  @override
+  Future<bool> instalarApk(String ruta) async {
+    if (!disponibleEnPlataforma) return false;
+    try {
+      return await _canal.invokeMethod<bool>('instalarApk', {'ruta': ruta}) ??
+          false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Future<void> limpiarCacheApk() async {
+    if (!disponibleEnPlataforma) return;
+    try {
+      await _canal.invokeMethod<bool>('limpiarCacheApk');
+    } catch (_) {}
+  }
+}
+
+/// Revisa al abrir la aplicación si existe una versión más nueva de Mi Autonomía
+/// en GitHub Releases y gestiona su descarga e instalación nativa dentro de la
+/// app (sin abrir Chrome), siguiendo el estándar SENADIS.
 class ActualizacionService {
   ActualizacionService._();
 
   static final ActualizacionService instancia = ActualizacionService._();
 
   /// Debe coincidir con la versión declarada en `pubspec.yaml` (sin `+build`).
-  static const String versionActual = '0.9.0-beta.5';
+  static const String versionActual = '0.9.0-beta.6';
 
   /// Etiqueta amigable mostrada en Ajustes.
-  static const String etiquetaVersionActual = 'Versión 0.9.0 beta 5 · Pre\u2011release';
+  static const String etiquetaVersionActual =
+      'Versión 0.9.0 beta 6 · Pre\u2011release';
 
   /// Repositorio oficial donde se publican los Releases con APK.
   static const String repoGitHub = 'Benjaelnuv/Mi-Autonomia';
 
   static const _claveUltimaRevision = 'actualizacion_ultima_revision_ms';
-  static const _claveVersionDescartada = 'actualizacion_version_descartada';
-  static const _intervaloAutomatico = Duration(hours: 12);
   static const _timeoutRed = Duration(seconds: 6);
 
-  /// Última actualización disponible detectada (nulo si está al día o descartada).
+  /// Última actualización disponible detectada (nulo si está al día).
   final ValueNotifier<InfoActualizacion?> disponible =
       ValueNotifier<InfoActualizacion?>(null);
 
+  /// Evita mostrar la pantalla guiada automática más de una vez por apertura.
+  bool pantallaMostradaEnEstaSesion = false;
+
+  /// Puente nativo (reemplazable en pruebas).
+  InstaladorNativoApk instalador = _InstaladorNativoAndroid();
+
   bool _revisando = false;
 
-  /// Revisión automática y silenciosa al abrir el Inicio.
+  /// Revisión liviana cada vez que se abre la aplicación (~3 KB, sin bloqueo).
   ///
-  /// Corre como máximo una vez cada 12 horas, usa ~3 KB y jamás lanza errores
-  /// visibles si el teléfono está sin internet.
-  Future<void> revisarEnSegundoPlano({http.Client? cliente}) async {
+  /// También limpia instaladores `.apk` antiguos del caché tras actualizar.
+  Future<void> revisarAlAbrir({http.Client? cliente}) async {
     if (kIsWeb || _revisando) return;
+    unawaited(instalador.limpiarCacheApk());
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final ultimaMs = prefs.getInt(_claveUltimaRevision) ?? 0;
-      final ahoraMs = DateTime.now().millisecondsSinceEpoch;
-      if (ahoraMs - ultimaMs < _intervaloAutomatico.inMilliseconds) {
-        return;
-      }
       final info = await buscarActualizacion(
         cliente: cliente,
         versionInstalada: versionActual,
       );
-      await prefs.setInt(_claveUltimaRevision, ahoraMs);
-      if (info == null) {
-        disponible.value = null;
-        return;
-      }
-      final descartada = prefs.getString(_claveVersionDescartada);
-      if (descartada == info.version) {
-        return;
-      }
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setInt(
+          _claveUltimaRevision,
+          DateTime.now().millisecondsSinceEpoch,
+        );
+      } catch (_) {}
       disponible.value = info;
     } catch (e) {
-      debugPrint('ActualizacionService.revisarEnSegundoPlano: $e');
+      debugPrint('ActualizacionService.revisarAlAbrir: $e');
     }
   }
 
   /// Revisión manual iniciada por la persona desde Ajustes.
   ///
-  /// Devuelve:
-  /// - [InfoActualizacion] si hay una versión más nueva con `.apk`.
-  /// - `null` si ya está en la última versión.
-  /// Lanza excepción si no hay conexión o GitHub no respondió.
+  /// Devuelve [InfoActualizacion] si hay una versión más nueva con `.apk`,
+  /// `null` si ya está al día, o lanza excepción si no hay red.
   Future<InfoActualizacion?> revisarManual({http.Client? cliente}) async {
     final info = await buscarActualizacion(
       cliente: cliente,
@@ -106,27 +288,20 @@ class ActualizacionService {
         _claveUltimaRevision,
         DateTime.now().millisecondsSinceEpoch,
       );
-      if (info != null) {
-        await prefs.remove(_claveVersionDescartada);
-      }
-    } catch (_) {
-      // No es crítico si las preferencias no están disponibles en pruebas.
-    }
+    } catch (_) {}
     disponible.value = info;
     return info;
   }
 
-  /// Oculta el aviso en Inicio para la versión indicada (sigue disponible en Ajustes).
-  Future<void> descartarAviso(String version) async {
-    disponible.value = null;
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_claveVersionDescartada, version);
-    } catch (_) {}
+  /// Marca que la persona eligió "Más tarde" en esta sesión (el aviso en Inicio
+  /// y el botón en Ajustes siguen disponibles cuando quiera actualizar).
+  void posponerEnEstaSesion() {
+    pantallaMostradaEnEstaSesion = true;
   }
 
-  /// Abre directamente la descarga del `.apk` en el navegador/gestor del sistema.
-  Future<bool> abrirDescarga(InfoActualizacion info) async {
+  /// Respaldo externo: abre la descarga del `.apk` en el navegador del sistema
+  /// solo si la instalación nativa no está disponible o el usuario elige respaldo.
+  Future<bool> abrirDescargaNavegador(InfoActualizacion info) async {
     try {
       final ok = await launchUrl(
         info.urlDescargaApk,
@@ -138,7 +313,7 @@ class ActualizacionService {
         mode: LaunchMode.externalApplication,
       );
     } catch (e) {
-      debugPrint('ActualizacionService.abrirDescarga: $e');
+      debugPrint('ActualizacionService.abrirDescargaNavegador: $e');
       return false;
     }
   }
@@ -196,6 +371,7 @@ class ActualizacionService {
         final assets = item['assets'];
         Uri? urlApk;
         String? nombreApk;
+        int? tamanoBytes;
         if (assets is List) {
           for (final asset in assets) {
             if (asset is! Map) continue;
@@ -205,6 +381,7 @@ class ActualizacionService {
                 descarga.startsWith('https://')) {
               urlApk = Uri.tryParse(descarga);
               nombreApk = nombre;
+              tamanoBytes = (asset['size'] as num?)?.toInt();
               break;
             }
           }
@@ -220,6 +397,7 @@ class ActualizacionService {
           urlDescargaApk: urlApk,
           urlPaginaRelease: htmlUrl,
           nombreArchivoApk: nombreApk,
+          tamanoBytes: tamanoBytes,
           notas: notas,
         );
       }

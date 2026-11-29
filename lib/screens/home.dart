@@ -12,6 +12,7 @@ import '../shared/widgets/boton_fisico_spring.dart';
 import '../shared/widgets/clima_icono.dart';
 import '../core/state.dart';
 import '../core/theme.dart';
+import 'actualizacion_screen.dart';
 import 'calendar.dart';
 import 'asistente_screen.dart';
 import '../features/mi_dia/tarjeta_ahora_inicio.dart';
@@ -235,8 +236,47 @@ class PantallaInicio extends StatelessWidget {
 }
 
 /// Aviso accesible en Inicio cuando hay una versión más nueva en GitHub Releases.
-class _BannerActualizacionDisponible extends StatelessWidget {
+/// Además, al abrir la app y detectar una mejora nueva, lanza una vez la
+/// pantalla guiada nativa (sin salir a Chrome) respetando emergencias/rutas.
+class _BannerActualizacionDisponible extends StatefulWidget {
   const _BannerActualizacionDisponible();
+
+  @override
+  State<_BannerActualizacionDisponible> createState() =>
+      _EstadoBannerActualizacionDisponible();
+}
+
+class _EstadoBannerActualizacionDisponible
+    extends State<_BannerActualizacionDisponible> {
+  @override
+  void initState() {
+    super.initState();
+    ActualizacionService.instancia.disponible.addListener(_revisarAutoAbrir);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _revisarAutoAbrir());
+  }
+
+  @override
+  void dispose() {
+    ActualizacionService.instancia.disponible.removeListener(_revisarAutoAbrir);
+    super.dispose();
+  }
+
+  void _revisarAutoAbrir() {
+    if (!mounted) return;
+    final servicio = ActualizacionService.instancia;
+    final info = servicio.disponible.value;
+    if (info == null || servicio.pantallaMostradaEnEstaSesion) return;
+    // No interrumpe si ya hay un diálogo, SOS o pantalla encima del Inicio.
+    final rutaActual = ModalRoute.of(context);
+    if (rutaActual != null && !rutaActual.isCurrent) return;
+    servicio.pantallaMostradaEnEstaSesion = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final sigueActual = ModalRoute.of(context)?.isCurrent ?? true;
+      if (!sigueActual) return;
+      mostrarActualizacionGuiada(context, info);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -279,34 +319,19 @@ class _BannerActualizacionDisponible extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 const NoSplitText(
-                  'Hay mejoras listas para tu aplicación. Tus datos se mantienen guardados.',
+                  'Se actualiza aquí mismo paso a paso. Tus datos se mantienen guardados.',
                   style: TextStyle(fontSize: 15),
                 ),
                 const SizedBox(height: 12),
-                ResponsiveButtonPair(
-                  principal: DebouncedButton(
-                    key: const Key('inicio_descargar_actualizacion'),
-                    texto: 'Descargar actualización',
-                    icono: Icons.download_rounded,
-                    color: kBlue,
-                    alTocar: () async {
-                      final ok = await ActualizacionService.instancia
-                          .abrirDescarga(info);
-                      if (!ok) {
-                        showNotice(
-                          'No se pudo abrir la descarga. Intenta desde Ajustes.',
-                          color: kRed,
-                        );
-                      }
-                    },
-                  ),
-                  secundario: DebouncedButton(
-                    key: const Key('inicio_posponer_actualizacion'),
-                    texto: 'Más tarde',
-                    icono: Icons.schedule_rounded,
-                    contorno: true,
-                    alTocar: () => ActualizacionService.instancia
-                        .descartarAviso(info.version),
+                DebouncedButton(
+                  key: const Key('inicio_descargar_actualizacion'),
+                  texto: 'Actualizar ahora',
+                  icono: Icons.download_rounded,
+                  color: kBlue,
+                  alTocar: () => mostrarActualizacionGuiada(
+                    context,
+                    info,
+                    iniciarDescargaAlAbrir: true,
                   ),
                 ),
               ],

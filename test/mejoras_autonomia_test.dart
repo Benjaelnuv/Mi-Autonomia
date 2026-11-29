@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,6 +15,7 @@ import 'package:itsmylife/features/economia/hoja_calculadora_vuelto.dart';
 import 'package:itsmylife/features/pictogramas/guia_viaje_metro.dart';
 import 'package:itsmylife/features/pictogramas/pantalla_guia_viaje.dart';
 import 'package:itsmylife/features/salud/remedios_model.dart';
+import 'package:itsmylife/screens/actualizacion_screen.dart';
 import 'package:itsmylife/screens/settings.dart';
 import 'package:itsmylife/services/actualizacion_service.dart';
 import 'package:itsmylife/services/display_refresh_service.dart';
@@ -495,5 +498,136 @@ void main() {
       );
       expect(sinCambio, isNull);
     });
+
+    testWidgets(
+      'PantallaActualizacionGuiada muestra progreso en tiempo real, guía de permiso e instalación nativa en 320px/1.75x',
+      (tester) async {
+        final falso = _InstaladorFalso(puedeInstalar: false);
+        addTearDown(falso.dispose);
+
+        final info = InfoActualizacion(
+          version: '0.9.0-beta.7',
+          urlDescargaApk: Uri.parse(
+            'https://github.com/Benjaelnuv/Mi-Autonomia/releases/download/v0.9.0-beta.7/Mi-Autonomia.apk',
+          ),
+          urlPaginaRelease: Uri.parse(
+            'https://github.com/Benjaelnuv/Mi-Autonomia/releases/tag/v0.9.0-beta.7',
+          ),
+          tamanoBytes: 22 * 1024 * 1024,
+        );
+
+        tester.view.physicalSize = const Size(320, 720);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: MediaQuery(
+              data: const MediaQueryData(
+                size: Size(320, 720),
+                textScaler: TextScaler.linear(1.75),
+              ),
+              child: PantallaActualizacionGuiada(
+                info: info,
+                instalador: falso,
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(find.text('Hay una mejora lista'), findsOneWidget);
+        expect(find.text('Actualizar ahora'), findsOneWidget);
+
+        // Inicia descarga nativa in-app
+        await tester.ensureVisible(
+          find.byKey(const Key('actualizacion_guiada_iniciar')),
+        );
+        await tester.tap(find.byKey(const Key('actualizacion_guiada_iniciar')));
+        await tester.pump();
+
+        falso.emitir(
+          const ProgresoActualizacion(
+            fase: FaseActualizacion.descargando,
+            porcentaje: 0.45,
+            descargados: 10 * 1024 * 1024,
+            total: 22 * 1024 * 1024,
+          ),
+        );
+        await tester.pump();
+        expect(find.text('45%'), findsOneWidget);
+        expect(
+          find.byKey(const Key('actualizacion_barra_progreso')),
+          findsOneWidget,
+        );
+
+        // Termina descarga sin permiso aún → muestra guía SENADIS de 3 pasos
+        falso.emitir(
+          const ProgresoActualizacion(
+            fase: FaseActualizacion.listoParaInstalar,
+            porcentaje: 1.0,
+            descargados: 22 * 1024 * 1024,
+            total: 22 * 1024 * 1024,
+            rutaApk: '/cache/actualizaciones/mi_autonomia_update.apk',
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Falta un permiso del teléfono'), findsOneWidget);
+
+        // Usuario activa el permiso y confirma → lanza instalador nativo
+        falso.puedeInstalar = true;
+        await tester.ensureVisible(
+          find.byKey(const Key('actualizacion_guiada_ya_active')),
+        );
+        await tester.tap(
+          find.byKey(const Key('actualizacion_guiada_ya_active')),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('¡Descarga lista!'), findsOneWidget);
+        expect(
+          falso.rutasInstaladas,
+          ['/cache/actualizaciones/mi_autonomia_update.apk'],
+        );
+      },
+    );
   });
+}
+
+class _InstaladorFalso implements InstaladorNativoApk {
+  _InstaladorFalso({required this.puedeInstalar});
+
+  bool puedeInstalar;
+  final rutasInstaladas = <String>[];
+  final _ctrl = StreamController<ProgresoActualizacion>.broadcast();
+
+  void emitir(ProgresoActualizacion p) => _ctrl.add(p);
+  void dispose() => _ctrl.close();
+
+  @override
+  bool get disponibleEnPlataforma => true;
+
+  @override
+  Stream<ProgresoActualizacion> get flujoProgreso => _ctrl.stream;
+
+  @override
+  Future<bool> puedeInstalarPaquetes() async => puedeInstalar;
+
+  @override
+  Future<bool> abrirPermisoInstalar() async => true;
+
+  @override
+  Future<bool> iniciarDescarga(InfoActualizacion info) async => true;
+
+  @override
+  Future<void> cancelarDescarga() async {}
+
+  @override
+  Future<bool> instalarApk(String ruta) async {
+    rutasInstaladas.add(ruta);
+    return true;
+  }
+
+  @override
+  Future<void> limpiarCacheApk() async {}
 }

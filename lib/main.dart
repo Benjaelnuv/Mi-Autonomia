@@ -324,8 +324,8 @@ Future<void> main() async {
   await AgendaWidgetService.instance.sincronizarDesdeWidget(appState);
   await AgendaWidgetService.instance.actualizarWidget(appState);
 
-  // Revisión liviana (1 vez cada 12 h) de nuevas versiones APK en GitHub Releases.
-  unawaited(ActualizacionService.instancia.revisarEnSegundoPlano());
+  // Verifica al abrir la app si hay una nueva versión APK disponible.
+  unawaited(ActualizacionService.instancia.revisarAlAbrir());
 
   runApp(
     AplicacionItsMyLife(

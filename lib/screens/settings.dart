@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'actualizacion_screen.dart';
 import '../features/settings/settings_controller.dart';
 import '../core/mixins.dart';
 import '../core/state.dart';
@@ -835,11 +836,7 @@ class _EstadoTarjetaActualizacion extends State<_TarjetaActualizacion> {
           icon: Icons.verified_rounded,
         );
       } else {
-        showNotice(
-          'Hay una versión nueva disponible (v${info.version}).',
-          color: kBlue,
-          icon: Icons.system_update_rounded,
-        );
+        await mostrarActualizacionGuiada(context, info);
       }
     } catch (_) {
       if (!mounted) return;
@@ -886,19 +883,14 @@ class _EstadoTarjetaActualizacion extends State<_TarjetaActualizacion> {
                   const SizedBox(height: 10),
                   DebouncedButton(
                     key: const Key('ajustes_descargar_actualizacion'),
-                    texto: 'Descargar actualización',
+                    texto: 'Actualizar ahora',
                     icono: Icons.download_rounded,
                     color: kBlue,
-                    alTocar: () async {
-                      final ok = await ActualizacionService.instancia
-                          .abrirDescarga(info);
-                      if (!ok) {
-                        showNotice(
-                          'No se pudo abrir la descarga del archivo.',
-                          color: kRed,
-                        );
-                      }
-                    },
+                    alTocar: () => mostrarActualizacionGuiada(
+                      context,
+                      info,
+                      iniciarDescargaAlAbrir: true,
+                    ),
                   ),
                   const SizedBox(height: 8),
                 ],
