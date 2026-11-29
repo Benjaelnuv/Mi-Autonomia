@@ -224,11 +224,11 @@ class ActualizacionService {
   static final ActualizacionService instancia = ActualizacionService._();
 
   /// Debe coincidir con la versión declarada en `pubspec.yaml` (sin `+build`).
-  static const String versionActual = '0.9.0-beta.8';
+  static const String versionActual = '0.9.0-beta.9';
 
   /// Etiqueta amigable mostrada en Ajustes.
   static const String etiquetaVersionActual =
-      'Versión 0.9.0 beta 8 · Pre\u2011release';
+      'Versión 0.9.0 beta 9 · Pre\u2011release';
 
   /// Repositorio oficial donde se publican los Releases con APK.
   static const String repoGitHub = 'Benjaelnuv/Mi-Autonomia';

@@ -106,6 +106,9 @@ class _AsistentePopUpState extends State<AsistentePopUp> {
   String? _preguntaUsuario;
   bool _cargando = false;
   bool _escuchando = false;
+  bool _vozActiva = false;
+  double _nivelVoz = 0.0;
+  String _textoParcialVoz = '';
   TipoFallo? _fallo;
   AccionAsistente? _accionPendiente;
   Timer? _timerEscucha;
@@ -201,7 +204,25 @@ class _AsistentePopUpState extends State<AsistentePopUp> {
       await _asistente.detenerVoz();
       if (!mounted) return;
 
-      // Si la pregunta menciona otra comuna de Santiago, cargamos su clima
+      // Preguntas directas sobre la fecha, día de la semana u hora actual:
+    // se responden al instante con el reloj real del teléfono para evitar
+    // errores de zona horaria o confusiones del modelo.
+    final respuestaFechaHora = _respuestaDirectaFechaHora(pregunta);
+    if (respuestaFechaHora != null) {
+      setState(() {
+        _preguntaUsuario = pregunta;
+        _mensaje = respuestaFechaHora;
+        _cargando = false;
+        _fallo = null;
+        _accionPendiente = null;
+      });
+      if (appState.accessibilityAutoRead) {
+        unawaited(_asistente.hablar(respuestaFechaHora));
+      }
+      return;
+    }
+
+    // Si la pregunta menciona otra comuna de Santiago, cargamos su clima
       // desde Firestore para responder con datos de esa comuna.
       ClimaModel? climaConsulta = _clima;
       final comunaMencionada = detectarComunaEnTexto(pregunta);
@@ -402,6 +423,53 @@ class _AsistentePopUpState extends State<AsistentePopUp> {
         p.contains('billetera');
   }
 
+  /// Responde de forma exacta e instantánea preguntas directas de día/fecha/hora
+  /// usando el reloj local del dispositivo (sin riesgo de desfase UTC ni error del LLM).
+  String? _respuestaDirectaFechaHora(String pregunta) {
+    final p = pregunta
+        .toLowerCase()
+        .replaceAll('á', 'a')
+        .replaceAll('é', 'e')
+        .replaceAll('í', 'i')
+        .replaceAll('ó', 'o')
+        .replaceAll('ú', 'u')
+        .trim();
+    // No intercepta si también pregunta por clima, tareas, calendario o feriados.
+    if (p.contains('clima') ||
+        p.contains('tiempo') ||
+        p.contains('ropa') ||
+        p.contains('tarea') ||
+        p.contains('feriado') ||
+        p.contains('turno') ||
+        p.contains('evento')) {
+      return null;
+    }
+    final pideDia = p.contains('que dia es') ||
+        p.contains('que fecha es') ||
+        p.contains('en que dia estamos') ||
+        p.contains('cual es la fecha') ||
+        p.contains('dia de hoy') ||
+        p.contains('fecha de hoy');
+    final pideHora = p.contains('que hora es') ||
+        p.contains('hora actual') ||
+        p.contains('dime la hora');
+    if (!pideDia && !pideHora) return null;
+
+    final ahora = DateTime.now();
+    final diaSemana = weekdayNames[ahora.weekday - 1].toLowerCase();
+    final mes = monthNames[ahora.month - 1].toLowerCase();
+    final hh = ahora.hour.toString().padLeft(2, '0');
+    final mm = ahora.minute.toString().padLeft(2, '0');
+
+    if (pideDia && pideHora) {
+      return 'Hoy es $diaSemana ${ahora.day} de $mes de ${ahora.year} y son las $hh:$mm.';
+    }
+    if (pideHora) {
+      return 'Son las $hh:$mm.';
+    }
+    return 'Hoy es $diaSemana ${ahora.day} de $mes de ${ahora.year}.';
+  }
+
   /// Respuesta rápida local para cuando la red está lenta o desconectada.
   String? _respaldoLocal(String pregunta, {ClimaModel? climaConsulta}) {
     String? respaldoLocal;
@@ -552,26 +620,96 @@ class _AsistentePopUpState extends State<AsistentePopUp> {
   }
 
   Future<void> _escucharPregunta() async {
-    if (_cargando || _escuchando) return;
-    HapticFeedback.mediumImpact();
-    setState(() => _escuchando = true);
-    final iniciado = await _asistente.escuchar((pregunta) async {
+    if (_cargando) return;
+    // Si ya estaba escuchando y la persona toca de nuevo: envía lo captado o cancela.
+    if (_escuchando) {
+      HapticFeedback.selectionClick();
+      final textoCaptado = _textoParcialVoz.trim();
       _timerEscucha?.cancel();
+      await _asistente.detenerEscucha();
       if (!mounted) return;
-      setState(() => _escuchando = false);
-      await _consultar(pregunta);
+      setState(() {
+        _escuchando = false;
+        _vozActiva = false;
+        _nivelVoz = 0.0;
+        _textoParcialVoz = '';
+      });
+      if (textoCaptado.isNotEmpty) {
+        await _consultar(textoCaptado);
+      }
+      return;
+    }
+
+    HapticFeedback.mediumImpact();
+    // Detiene cualquier lectura previa para no escucharse a sí mismo.
+    await _asistente.detenerVoz();
+    if (!mounted) return;
+    setState(() {
+      _escuchando = true;
+      _vozActiva = false;
+      _nivelVoz = 0.0;
+      _textoParcialVoz = '';
     });
+
+    final iniciado = await _asistente.escuchar(
+      (pregunta) async {
+        _timerEscucha?.cancel();
+        if (!mounted) return;
+        setState(() {
+          _escuchando = false;
+          _vozActiva = false;
+          _nivelVoz = 0.0;
+          _textoParcialVoz = '';
+        });
+        await _consultar(pregunta);
+      },
+      onPartial: (parcial) {
+        if (!mounted || !_escuchando) return;
+        if (parcial != _textoParcialVoz) {
+          setState(() => _textoParcialVoz = parcial);
+        }
+      },
+      onActividadVoz: (hablando, nivel) {
+        if (!mounted || !_escuchando) return;
+        if (hablando != _vozActiva || (nivel - _nivelVoz).abs() > 0.08) {
+          setState(() {
+            _vozActiva = hablando;
+            _nivelVoz = nivel;
+          });
+        }
+      },
+      onFinalizadoSinTexto: () {
+        _timerEscucha?.cancel();
+        if (!mounted) return;
+        setState(() {
+          _escuchando = false;
+          _vozActiva = false;
+          _nivelVoz = 0.0;
+          _textoParcialVoz = '';
+          _mensaje =
+              'No escuché tu voz. Toca «Hablar por voz» cuando quieras intentar de nuevo.';
+        });
+      },
+    );
     if (!mounted) return;
     if (iniciado) {
-      // Si el micrófono se cierra sin entender nada, el botón vuelve a quedar
-      // disponible (escucha máxima: 20 s + 3 s de pausa).
       _timerEscucha?.cancel();
-      _timerEscucha = Timer(const Duration(seconds: 24), () {
-        if (mounted && _escuchando) setState(() => _escuchando = false);
+      _timerEscucha = Timer(const Duration(seconds: 26), () {
+        if (!mounted || !_escuchando) return;
+        unawaited(_asistente.detenerEscucha());
+        setState(() {
+          _escuchando = false;
+          _vozActiva = false;
+          _nivelVoz = 0.0;
+          _textoParcialVoz = '';
+        });
       });
     } else {
       setState(() {
         _escuchando = false;
+        _vozActiva = false;
+        _nivelVoz = 0.0;
+        _textoParcialVoz = '';
         _mensaje = 'No pude activar el micrófono. Revisa el permiso de voz.';
       });
       HapticFeedback.heavyImpact();
@@ -675,6 +813,8 @@ class _AsistentePopUpState extends State<AsistentePopUp> {
     final clima = climaConsulta ?? _clima;
     final hoy = DateTime.now();
     final manana = DateTime(hoy.year, hoy.month, hoy.day + 1);
+    final horaActual =
+        '${hoy.hour.toString().padLeft(2, '0')}:${hoy.minute.toString().padLeft(2, '0')}';
     final fechaHoyLegible =
         '${weekdayNames[hoy.weekday - 1].toLowerCase()} ${hoy.day} de ${monthNames[hoy.month - 1].toLowerCase()} de ${hoy.year}';
     final fechaMananaLegible =
@@ -683,6 +823,7 @@ class _AsistentePopUpState extends State<AsistentePopUp> {
     final contexto = <String, dynamic>{
       'fechaHoyLegible': fechaHoyLegible,
       'fechaMananaLegible': fechaMananaLegible,
+      'horaActual': horaActual,
       'instrucciones': [
         'Responde en español de Chile. Máximo 2 frases cortas y directas.',
         'Sin repetir palabras. Sin tecnicismos. Si no sabes, dilo claro.',
@@ -992,6 +1133,9 @@ class _AsistentePopUpState extends State<AsistentePopUp> {
                     ),
                     cargando: _cargando,
                     escuchando: _escuchando,
+                    vozActiva: _vozActiva,
+                    nivelVoz: _nivelVoz,
+                    textoParcialVoz: _textoParcialVoz,
                     fallo: _fallo,
                     onReintentar: _cargando ? null : _reintentar,
                     mensaje: _mensaje,
@@ -1338,6 +1482,9 @@ class _BocadilloDialogo extends StatelessWidget {
     super.key,
     required this.cargando,
     required this.escuchando,
+    this.vozActiva = false,
+    this.nivelVoz = 0.0,
+    this.textoParcialVoz = '',
     required this.mensaje,
     this.fallo,
     this.onReintentar,
@@ -1350,6 +1497,9 @@ class _BocadilloDialogo extends StatelessWidget {
 
   final bool cargando;
   final bool escuchando;
+  final bool vozActiva;
+  final double nivelVoz;
+  final String textoParcialVoz;
   final String mensaje;
   final TipoFallo? fallo;
   final VoidCallback? onReintentar;
@@ -1480,6 +1630,114 @@ class _BocadilloDialogo extends StatelessWidget {
                       ),
                     ),
                   ],
+                  if (escuchando) ...[
+                    RepaintBoundary(
+                      child: Container(
+                        margin: const EdgeInsets.only(bottom: 12),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: vozActiva
+                              ? kGreen.withValues(alpha: isDark ? 0.22 : 0.12)
+                              : Colors.redAccent.withValues(
+                                  alpha: isDark ? 0.18 : 0.09,
+                                ),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: vozActiva ? kGreen : Colors.redAccent,
+                            width: 1.5,
+                          ),
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  vozActiva
+                                      ? Icons.graphic_eq_rounded
+                                      : Icons.mic_rounded,
+                                  size: 22,
+                                  color: vozActiva ? kGreen : Colors.redAccent,
+                                ),
+                                const SizedBox(width: 8),
+                                Flexible(
+                                  child: NoSplitText(
+                                    vozActiva
+                                        ? 'Te escucho hablar...'
+                                        : 'Háblame ahora (en silencio)',
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w800,
+                                      color: vozActiva
+                                          ? (isDark
+                                                ? const Color(0xFF4ADE80)
+                                                : const Color(0xFF15803D))
+                                          : Colors.redAccent,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            if (!reduceMotion) ...[
+                              const SizedBox(height: 8),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  for (final mult in const [
+                                    0.45,
+                                    0.85,
+                                    1.0,
+                                    0.80,
+                                    0.50,
+                                  ])
+                                    AnimatedContainer(
+                                      duration: const Duration(
+                                        milliseconds: 110,
+                                      ),
+                                      width: 6,
+                                      height: vozActiva
+                                          ? (10 + (nivelVoz * 20 * mult))
+                                                .clamp(8.0, 30.0)
+                                          : 6,
+                                      margin: const EdgeInsets.symmetric(
+                                        horizontal: 3,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: vozActiva
+                                            ? kGreen
+                                            : Colors.redAccent.withValues(
+                                                alpha: 0.45,
+                                              ),
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ],
+                            if (textoParcialVoz.isNotEmpty) ...[
+                              const SizedBox(height: 8),
+                              Text(
+                                '«$textoParcialVoz»',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                  fontStyle: FontStyle.italic,
+                                  color: isDark
+                                      ? Colors.white
+                                      : const Color(0xFF1E293B),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                   NoSplitText(
                     mensaje,
                     textAlign: TextAlign.center,
@@ -1527,9 +1785,13 @@ class _BocadilloDialogo extends StatelessWidget {
                       OutlinedButton.icon(
                         onPressed: onHablar,
                         icon: Icon(
-                          escuchando ? Icons.mic : Icons.mic_none_rounded,
+                          escuchando
+                              ? (vozActiva
+                                    ? Icons.graphic_eq_rounded
+                                    : Icons.stop_circle_rounded)
+                              : Icons.mic_none_rounded,
                           color: escuchando
-                              ? Colors.redAccent
+                              ? (vozActiva ? kGreen : Colors.redAccent)
                               : (isDark
                                     ? const Color(0xFF60A5FA)
                                     : const Color(0xFF009DFF)),
@@ -1537,7 +1799,9 @@ class _BocadilloDialogo extends StatelessWidget {
                         ),
                         label: NoSplitText(
                           escuchando
-                              ? 'Te estoy escuchando...'
+                              ? (vozActiva
+                                    ? 'Te escucho... (toca para enviar)'
+                                    : 'Listo, háblame...')
                               : 'Hablar por voz',
                           style: TextStyle(
                             fontSize: 16,
