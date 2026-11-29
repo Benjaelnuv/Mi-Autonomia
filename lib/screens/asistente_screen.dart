@@ -409,12 +409,32 @@ class _AsistentePopUpState extends State<AsistentePopUp> {
     final clima = climaConsulta ?? _clima;
     if (p.contains('ropa') || p.contains('clima') || p.contains('tiempo')) {
       if (clima != null) {
-        final rec = clima.recomendacionVestimenta;
         final nombreComuna = clima.comuna.isNotEmpty
             ? clima.comuna
             : nombreComunaPorId(_comunaSuscrita);
-        respaldoLocal =
-            'Hoy en $nombreComuna el día está ${clima.mensaje}, con temperatura entre ${clima.tempMin}° y ${clima.tempMax}°. $rec';
+        final preguntaManana = p.contains('mañana') || p.contains('manana');
+        if (preguntaManana) {
+          final hoy = DateTime.now();
+          final mananaDate = DateTime(hoy.year, hoy.month, hoy.day + 1);
+          final diaManana = clima.pronosticoManana(ahora: hoy);
+          final nombreDia =
+              '${weekdayNames[mananaDate.weekday - 1].toLowerCase()} ${mananaDate.day}';
+          if (diaManana != null) {
+            respaldoLocal =
+                'Mañana $nombreDia en $nombreComuna: ${diaManana.mensaje}, entre ${diaManana.tempMin}° y ${diaManana.tempMax}°. ${diaManana.recomendacion}';
+          } else {
+            respaldoLocal =
+                'Todavía no tengo el pronóstico actualizado para mañana $nombreDia en $nombreComuna.';
+          }
+        } else {
+          final diaHoy = clima.pronosticoHoy();
+          final msg = diaHoy?.mensaje ?? clima.mensaje;
+          final tMin = diaHoy?.tempMin ?? clima.tempMin;
+          final tMax = diaHoy?.tempMax ?? clima.tempMax;
+          final rec = diaHoy?.recomendacion ?? clima.recomendacionVestimenta;
+          respaldoLocal =
+              'Hoy en $nombreComuna el día está $msg, con temperatura entre $tMin° y $tMax°. $rec';
+        }
       }
     } else if (p.contains('feriado') || p.contains('festivo')) {
       final hoy = DateTime.now();
@@ -653,11 +673,21 @@ class _AsistentePopUpState extends State<AsistentePopUp> {
   }) {
     final consulta = pregunta.toLowerCase();
     final clima = climaConsulta ?? _clima;
+    final hoy = DateTime.now();
+    final manana = DateTime(hoy.year, hoy.month, hoy.day + 1);
+    final fechaHoyLegible =
+        '${weekdayNames[hoy.weekday - 1].toLowerCase()} ${hoy.day} de ${monthNames[hoy.month - 1].toLowerCase()} de ${hoy.year}';
+    final fechaMananaLegible =
+        '${weekdayNames[manana.weekday - 1].toLowerCase()} ${manana.day} de ${monthNames[manana.month - 1].toLowerCase()} de ${manana.year}';
+
     final contexto = <String, dynamic>{
+      'fechaHoyLegible': fechaHoyLegible,
+      'fechaMananaLegible': fechaMananaLegible,
       'instrucciones': [
         'Responde en español de Chile. Máximo 2 frases cortas y directas.',
         'Sin repetir palabras. Sin tecnicismos. Si no sabes, dilo claro.',
         'Trato digno de adulto autónomo (normativa SENADIS): habla en segunda persona directa ("tú"). Nunca uses palabras infantilizantes ni menciones "monitores de apoyo" ni "personas de confianza"; si hace falta ayuda, menciona "tu contacto de emergencia" o "alguien que tú elijas".',
+        'Fechas y clima: hoy es $fechaHoyLegible y mañana es $fechaMananaLegible. Si preguntan por el tiempo de mañana, usa estrictamente clima.manana (nunca uses fechas pasadas ni digas que ayer es mañana).',
         'Vestimenta (Lectura Fácil SENADIS): di literalmente qué prendas ponerse y cómo usarlas (ej. polera manga corta, pantalón largo, chaqueta cerrada, llevar paraguas en la mochila).',
         'Agua: usa solo la meta de vasos que eligió la persona (dato metaVasos) y recuerda el límite máximo seguro de 12 vasos diarios (3,0 L). No des cantidades médicas.',
         'Turnos y feriados: considera siempre turnosLaborales, feriadoHoy, proximoFeriado y proximosFeriados para responder cuándo trabaja o cuándo es feriado.',
@@ -666,23 +696,37 @@ class _AsistentePopUpState extends State<AsistentePopUp> {
     };
 
     if (clima != null) {
-      final recomendacionHoy = clima.recomendacionVestimenta;
+      final diaHoy = clima.pronosticoHoy(ahora: hoy);
+      final diaManana = clima.pronosticoManana(ahora: hoy);
+      final proximos = clima.proximosDiasDesde(ahora: hoy);
       final nombreComuna = clima.comuna.isNotEmpty
           ? clima.comuna
           : nombreComunaPorId(_comunaSuscrita);
 
       contexto['clima'] = {
         'comuna': nombreComuna,
-        'fecha': clima.fecha,
-        'probabilidadLluvia': clima.probLluvia,
-        'temperaturaMaxima': clima.tempMax,
-        'temperaturaMinima': clima.tempMin,
-        'mensaje': clima.mensaje,
-        'recomendacionVestimenta': recomendacionHoy,
+        'fecha': diaHoy?.fecha ?? clima.fecha,
+        'probabilidadLluvia': diaHoy?.probLluvia ?? clima.probLluvia,
+        'temperaturaMaxima': diaHoy?.tempMax ?? clima.tempMax,
+        'temperaturaMinima': diaHoy?.tempMin ?? clima.tempMin,
+        'mensaje': diaHoy?.mensaje ?? clima.mensaje,
+        'recomendacionVestimenta':
+            diaHoy?.recomendacion ?? clima.recomendacionVestimenta,
+        if (diaManana != null)
+          'manana': {
+            'dia': fechaMananaLegible,
+            'fecha': diaManana.fecha,
+            'probabilidadLluvia': diaManana.probLluvia,
+            'temperaturaMaxima': diaManana.tempMax,
+            'temperaturaMinima': diaManana.tempMin,
+            'mensaje': diaManana.mensaje,
+            'recomendacion': diaManana.recomendacion,
+          },
         'proximosDias': [
-          for (final dia in clima.pronostico.skip(1))
+          for (final dia in proximos)
             {
               'dia': dia.fechaFormateada,
+              'fecha': dia.fecha,
               'temperaturaMaxima': dia.tempMax,
               'temperaturaMinima': dia.tempMin,
               'mensaje': dia.mensaje,
@@ -700,7 +744,6 @@ class _AsistentePopUpState extends State<AsistentePopUp> {
       ],
     };
 
-    final hoy = DateTime.now();
     final hoySinHora = DateTime(hoy.year, hoy.month, hoy.day);
     final eventosHoy = appState.eventsFor(hoy);
     final proximosEventos = appState.calendarEvents.where((e) {

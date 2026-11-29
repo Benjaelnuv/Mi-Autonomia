@@ -87,35 +87,41 @@ class PronosticoClima {
   final String mensaje;
   final String recomendacion;
 
-  String get fechaFormateada {
+  /// Fecha calendario local (`YYYY-MM-DD`) sin desfase horario UTC.
+  DateTime? get fechaDateTime {
     try {
-      final partes = fecha.split('-');
+      final partes = fecha.trim().split('-');
       if (partes.length == 3) {
-        final year = int.parse(partes[0]);
-        final month = int.parse(partes[1]);
-        final day = int.parse(partes[2]);
-        final dt = DateTime(year, month, day);
-        final now = DateTime.now();
-        final hoy = DateTime(now.year, now.month, now.day);
-        final manana = hoy.add(const Duration(days: 1));
-        final target = DateTime(dt.year, dt.month, dt.day);
-
-        if (target == hoy) return 'Hoy';
-        if (target == manana) return 'Mañana';
-
-        const diasSemana = [
-          'Lunes',
-          'Martes',
-          'Miércoles',
-          'Jueves',
-          'Viernes',
-          'Sábado',
-          'Domingo',
-        ];
-        return '${diasSemana[dt.weekday - 1]} $day';
+        return DateTime(
+          int.parse(partes[0]),
+          int.parse(partes[1]),
+          int.parse(partes[2]),
+        );
       }
-    } catch (_) {
-      // Formato inesperado: se muestra la fecha tal como llegó.
+    } catch (_) {}
+    return null;
+  }
+
+  String get fechaFormateada {
+    final dt = fechaDateTime;
+    if (dt != null) {
+      final now = DateTime.now();
+      final hoy = DateTime(now.year, now.month, now.day);
+      final manana = hoy.add(const Duration(days: 1));
+
+      if (dt == hoy) return 'Hoy';
+      if (dt == manana) return 'Mañana';
+
+      const diasSemana = [
+        'Lunes',
+        'Martes',
+        'Miércoles',
+        'Jueves',
+        'Viernes',
+        'Sábado',
+        'Domingo',
+      ];
+      return '${diasSemana[dt.weekday - 1]} ${dt.day}';
     }
     return fecha;
   }
@@ -168,6 +174,41 @@ class ClimaModel {
   final String mensaje;
   final List<PronosticoClima> pronostico;
   final DateTime? actualizado;
+
+  /// Busca en [pronostico] el día calendario exacto (sin asumir que índice 0 es hoy).
+  PronosticoClima? pronosticoParaFecha(DateTime fechaObjetivo) {
+    final objetivo = DateTime(
+      fechaObjetivo.year,
+      fechaObjetivo.month,
+      fechaObjetivo.day,
+    );
+    for (final dia in pronostico) {
+      if (dia.fechaDateTime == objetivo) return dia;
+    }
+    return null;
+  }
+
+  /// Pronóstico correspondiente al día de hoy según el reloj real del teléfono.
+  PronosticoClima? pronosticoHoy({DateTime? ahora}) =>
+      pronosticoParaFecha(ahora ?? DateTime.now());
+
+  /// Pronóstico correspondiente a mañana (`hoy + 1 día`) según el reloj real.
+  PronosticoClima? pronosticoManana({DateTime? ahora}) {
+    final base = ahora ?? DateTime.now();
+    return pronosticoParaFecha(DateTime(base.year, base.month, base.day + 1));
+  }
+
+  /// Días estrictamente posteriores a hoy, ordenados por fecha (nunca incluye ayer).
+  List<PronosticoClima> proximosDiasDesde({DateTime? ahora}) {
+    final base = ahora ?? DateTime.now();
+    final hoy = DateTime(base.year, base.month, base.day);
+    final futuros = pronostico.where((d) {
+      final f = d.fechaDateTime;
+      return f != null && f.isAfter(hoy);
+    }).toList()
+      ..sort((a, b) => a.fechaDateTime!.compareTo(b.fechaDateTime!));
+    return futuros;
+  }
 
   String get recomendacionVestimenta {
     if (pronostico.isNotEmpty &&

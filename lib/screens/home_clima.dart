@@ -38,7 +38,7 @@ class _HojaDetalleClimaState extends State<_HojaDetalleClima> {
   Widget build(BuildContext context) {
     final clima = widget.clima;
     final local = widget.local;
-    final pronostico = clima?.pronostico ?? const <PronosticoClima>[];
+    final pronostico = clima?.proximosDiasDesde() ?? const <PronosticoClima>[];
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final nombreComunaActual = clima?.comuna.isNotEmpty == true
         ? clima!.comuna
@@ -250,14 +250,14 @@ class _HojaDetalleClimaState extends State<_HojaDetalleClima> {
                 );
               },
             ),
-            if (pronostico.length > 1) ...[
+            if (pronostico.isNotEmpty) ...[
               const SizedBox(height: 18),
               const Text(
                 'Próximos días',
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 8),
-              for (final dia in pronostico.skip(1))
+              for (final dia in pronostico)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   child: Row(

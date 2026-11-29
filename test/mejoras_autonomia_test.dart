@@ -8,6 +8,7 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:itsmylife/core/state.dart';
+import 'package:itsmylife/models/clima_model.dart';
 import 'package:itsmylife/models/evento_global_model.dart';
 import 'package:itsmylife/features/asistente/acciones_asistente.dart';
 import 'package:itsmylife/features/economia/calculadora_vuelto.dart';
@@ -395,6 +396,58 @@ void main() {
       );
       expect(fechaDesdeIso, DateTime(2026, 12, 8));
       expect(fechaDesdeIso.weekday, DateTime.tuesday);
+    });
+
+    test('pronóstico de hoy y mañana coincide por fecha calendario real (nunca ayer)', () {
+      // Escenario real de medianoche: domingo 29 nov 00:15 con documento Firestore del viernes 27.
+      final ahora = DateTime(2026, 11, 29, 0, 15);
+      final clima = ClimaModel(
+        comuna: 'Santiago',
+        fecha: '2026-11-27',
+        probLluvia: 0,
+        tempMax: 25,
+        tempMin: 11,
+        mensaje: 'Soleado',
+        pronostico: const [
+          PronosticoClima(
+            fecha: '2026-11-27',
+            probLluvia: 0,
+            tempMax: 25,
+            tempMin: 11,
+            mensaje: 'Viernes',
+            recomendacion: 'Polera',
+          ),
+          PronosticoClima(
+            fecha: '2026-11-28',
+            probLluvia: 0,
+            tempMax: 26,
+            tempMin: 12,
+            mensaje: 'Sábado',
+            recomendacion: 'Polera',
+          ),
+          PronosticoClima(
+            fecha: '2026-11-29',
+            probLluvia: 5,
+            tempMax: 27,
+            tempMin: 13,
+            mensaje: 'Domingo',
+            recomendacion: 'Polera',
+          ),
+          PronosticoClima(
+            fecha: '2026-11-30',
+            probLluvia: 10,
+            tempMax: 28,
+            tempMin: 14,
+            mensaje: 'Lunes soleado',
+            recomendacion: 'Polera y gorro',
+          ),
+        ],
+      );
+
+      expect(clima.pronosticoHoy(ahora: ahora)?.fecha, '2026-11-29');
+      expect(clima.pronosticoManana(ahora: ahora)?.fecha, '2026-11-30');
+      final futuros = clima.proximosDiasDesde(ahora: ahora);
+      expect(futuros.map((d) => d.fecha).toList(), ['2026-11-30']);
     });
   });
 
