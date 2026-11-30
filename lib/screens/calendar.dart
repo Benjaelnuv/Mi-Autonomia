@@ -288,9 +288,11 @@ class _EstadoPantallaCalendario extends State<PantallaCalendario>
   }
 
   Future<void> _pickEventTime() async {
-    final selectedTime = await showTimePicker(
-      context: context,
-      initialTime: _eventTime ?? TimeOfDay.now(),
+    final selectedTime = await mostrarSelectorHoraDigitalSenadis(
+      context,
+      titulo: 'Hora del evento',
+      horaInicial: _eventTime ?? TimeOfDay.now(),
+      colorAcento: kBlue,
     );
     if (selectedTime != null) {
       setState(() => _eventTime = selectedTime);

@@ -564,6 +564,11 @@ Future<TimeOfDay?> mostrarSelectorHoraDigitalSenadis(
         final momento = HorarioTurnoHelper.momentoDelDia(actual);
 
         return AlertDialog(
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 20,
+            vertical: 16,
+          ),
+          contentPadding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(24),
           ),
@@ -579,7 +584,7 @@ Future<TimeOfDay?> mostrarSelectorHoraDigitalSenadis(
               children: [
                 Container(
                   padding: const EdgeInsets.symmetric(
-                    vertical: 14,
+                    vertical: 12,
                     horizontal: 12,
                   ),
                   decoration: BoxDecoration(
@@ -587,21 +592,45 @@ Future<TimeOfDay?> mostrarSelectorHoraDigitalSenadis(
                     borderRadius: BorderRadius.circular(18),
                     border: Border.all(color: colorAcento, width: 2),
                   ),
-                  child: Column(
+                  child: Row(
                     children: [
-                      Text(
-                        texto,
-                        style: const TextStyle(
-                          fontSize: 40,
-                          fontWeight: FontWeight.w900,
+                      const SizedBox(width: 40),
+                      Expanded(
+                        child: Column(
+                          children: [
+                            Text(
+                              texto,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontSize: 38,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                            NoSplitText(
+                              'En la $momento',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      NoSplitText(
-                        'En la $momento',
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
+                      IconButton(
+                        key: const Key('digital_hora_escuchar'),
+                        tooltip: 'Escuchar hora',
+                        icon: Icon(
+                          Icons.volume_up_rounded,
+                          color: colorAcento,
+                          size: 26,
                         ),
+                        onPressed: () {
+                          HapticFeedback.selectionClick();
+                          TtsService.instancia.hablar(
+                            'Las $texto de la $momento.',
+                          );
+                        },
                       ),
                     ],
                   ),
@@ -679,6 +708,52 @@ Future<TimeOfDay?> mostrarSelectorHoraDigitalSenadis(
                           setModalState(() => minuto = m);
                         },
                       ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        key: const Key('digital_min_menos_5'),
+                        onPressed: () {
+                          HapticFeedback.selectionClick();
+                          setModalState(() => minuto = (minuto - 5 + 60) % 60);
+                        },
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(48, 48),
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                        ),
+                        child: const Text(
+                          '-5 min',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: OutlinedButton(
+                        key: const Key('digital_min_mas_5'),
+                        onPressed: () {
+                          HapticFeedback.selectionClick();
+                          setModalState(() => minuto = (minuto + 5) % 60);
+                        },
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(48, 48),
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                        ),
+                        child: const Text(
+                          '+5 min',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ],

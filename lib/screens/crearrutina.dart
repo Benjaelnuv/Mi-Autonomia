@@ -6,6 +6,7 @@ import '../core/mixins.dart';
 import '../services/phone_notification_service.dart';
 import '../shared/base/base.dart';
 import '../shared/widgets/celebracion_logro.dart';
+import '../shared/widgets/selector_horario_turno.dart';
 import '../core/state.dart';
 import '../core/theme.dart';
 
@@ -450,24 +451,22 @@ class _EstadoEditorRutina extends State<_EditorRutina>
   }
 
   Future<void> _pickTime() async {
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: _time ?? const TimeOfDay(hour: 9, minute: 0),
-      helpText: 'Hora de inicio de la rutina',
-      cancelText: 'Horario flexible',
-      confirmText: 'Aceptar',
+    final picked = await mostrarSelectorHoraDigitalSenadis(
+      context,
+      titulo: 'Hora de inicio de la rutina',
+      horaInicial: _time ?? const TimeOfDay(hour: 9, minute: 0),
+      colorAcento: kBlue,
     );
     if (picked != null) setState(() => _time = picked);
   }
 
   Future<void> _pickStepTime() async {
-    final picked = await showTimePicker(
-      context: context,
-      initialTime:
+    final picked = await mostrarSelectorHoraDigitalSenadis(
+      context,
+      titulo: 'Hora para este paso',
+      horaInicial:
           _newStepTime ?? (_time ?? const TimeOfDay(hour: 9, minute: 0)),
-      helpText: 'Hora para este paso',
-      cancelText: 'Sin hora fija',
-      confirmText: 'Aceptar',
+      colorAcento: kBlue,
     );
     if (picked != null) setState(() => _newStepTime = picked);
   }

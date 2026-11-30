@@ -764,6 +764,65 @@ void main() {
         expect(find.text('Duración: 4 horas y 30 min'), findsOneWidget);
       },
     );
+
+    testWidgets(
+      'selector digital de hora (Mi día / Rutinas / Eventos) ajusta +1h, :15 y ±5m sin desborde en 320dp',
+      (tester) async {
+        tester.view.physicalSize = const Size(320, 740);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        TimeOfDay? resultado;
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: Center(
+                  child: ElevatedButton(
+                    onPressed: () async {
+                      resultado = await mostrarSelectorHoraDigitalSenadis(
+                        context,
+                        titulo: 'Hora de la tarea',
+                        horaInicial: const TimeOfDay(hour: 9, minute: 0),
+                      );
+                    },
+                    child: const Text('Abrir selector'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await tester.tap(find.text('Abrir selector'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('09:00'), findsOneWidget);
+        expect(find.text('En la mañana'), findsOneWidget);
+
+        await tester.tap(find.byKey(const Key('digital_hora_mas')));
+        await tester.pump();
+        expect(find.text('10:00'), findsOneWidget);
+
+        await tester.ensureVisible(find.byKey(const Key('digital_min_15')));
+        await tester.tap(find.byKey(const Key('digital_min_15')));
+        await tester.pump();
+        expect(find.text('10:15'), findsOneWidget);
+
+        await tester.ensureVisible(find.byKey(const Key('digital_min_mas_5')));
+        await tester.tap(find.byKey(const Key('digital_min_mas_5')));
+        await tester.pump();
+        expect(find.text('10:20'), findsOneWidget);
+
+        await tester.tap(find.byKey(const Key('digital_hora_confirmar')));
+        await tester.pumpAndSettle();
+
+        expect(resultado, const TimeOfDay(hour: 10, minute: 20));
+      },
+    );
   });
 }
 

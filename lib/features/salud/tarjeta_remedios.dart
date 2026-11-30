@@ -9,6 +9,7 @@ import '../../services/phone_notification_service.dart';
 import '../../services/storage_service.dart';
 import '../../services/voz/tts_service.dart';
 import '../../shared/base/base.dart';
+import '../../shared/widgets/selector_horario_turno.dart';
 import '../mi_dia/adaptivo.dart';
 import 'remedios_model.dart';
 
@@ -447,9 +448,11 @@ class _EstadoHojaAgregarRemedio extends State<_HojaAgregarRemedio> {
   }
 
   Future<void> _elegirHora() async {
-    final elegida = await showTimePicker(
-      context: context,
-      initialTime: _hora,
+    final elegida = await mostrarSelectorHoraDigitalSenadis(
+      context,
+      titulo: 'Hora del remedio',
+      horaInicial: _hora,
+      colorAcento: kGreen,
     );
     if (elegida != null && mounted) {
       setState(() => _hora = elegida);

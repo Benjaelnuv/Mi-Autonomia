@@ -7,6 +7,7 @@ import '../core/state.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
 import '../features/mi_dia/pantalla_mi_dia.dart';
+import '../shared/widgets/selector_horario_turno.dart';
 
 /// "Mis tareas" abre "Mi día" (Fase B). La clase y su ruta se mantienen
 /// para que el Inicio la abra igual que antes.
@@ -60,9 +61,11 @@ class _EstadoHojaAgregarTarea extends State<_HojaAgregarTarea>
   bool _saving = false;
 
   Future<void> _pickTime() async {
-    final t = await showTimePicker(
-      context: context,
-      initialTime: _time,
+    final t = await mostrarSelectorHoraDigitalSenadis(
+      context,
+      titulo: 'Hora de la tarea',
+      horaInicial: _time,
+      colorAcento: kBlue,
     );
     if (t != null) {
       setState(() {
