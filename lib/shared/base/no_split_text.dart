@@ -37,15 +37,17 @@ class NoSplitText extends StatelessWidget {
     required TextDirection direccion,
     required double escalaMinima,
   }) {
-    // Cota superior conservadora por carácter (~0.95 em cubre incluso palabras
-    // en mayúsculas anchas). Si la palabra más larga entra con holgura,
-    // evitamos 100 % de las asignaciones nativas de TextPainter.
+    // Cota superior conservadora por carácter (1.10 em cubre incluso fuentes
+    // cuadradas monoespaciadas, negritas y mayúsculas anchas). Si la palabra más
+    // larga entra con holgura, evitamos 100 % de las asignaciones de TextPainter.
     final palabras = texto.split(_espacios);
     var maxChars = 0;
     for (final p in palabras) {
       if (p.length > maxChars) maxChars = p.length;
     }
-    if (maxChars == 0 || maxChars * tamanoEscaladoBase * 0.95 <= ancho) {
+    final extraEspaciado = (base.letterSpacing ?? 0.0).clamp(0.0, 4.0);
+    final anchoPorCaracter = tamanoEscaladoBase * 1.10 + extraEspaciado;
+    if (maxChars == 0 || maxChars * anchoPorCaracter <= ancho) {
       return 1.0;
     }
 
@@ -58,7 +60,8 @@ class NoSplitText extends StatelessWidget {
     for (final palabra in palabras) {
       if (palabra.isEmpty) continue;
       // Omite palabras cortas que matemáticamente ya caben con el factor actual.
-      if (palabra.length * tamanoEscaladoBase * factor * 0.95 <= ancho) {
+      if (palabra.length * (tamanoEscaladoBase * factor * 1.10 + extraEspaciado) <=
+          ancho) {
         continue;
       }
       var intentos = 0;
