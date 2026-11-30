@@ -10,6 +10,7 @@ import '../services/actualizacion_service.dart';
 import '../services/contactos_service.dart';
 import '../services/voz/tts_service.dart';
 import '../shared/base/base.dart';
+import '../shared/widgets/easter_egg_pixel_art.dart';
 
 class PantallaConfiguracion extends StatefulWidget {
   const PantallaConfiguracion({super.key});
@@ -821,6 +822,29 @@ class _TarjetaActualizacion extends StatefulWidget {
 
 class _EstadoTarjetaActualizacion extends State<_TarjetaActualizacion> {
   bool _revisando = false;
+  int _toquesVersion = 0;
+  DateTime? _ultimoToqueVersion;
+
+  void _alTocarVersion() {
+    final ahora = DateTime.now();
+    if (_ultimoToqueVersion != null &&
+        ahora.difference(_ultimoToqueVersion!) > const Duration(seconds: 3)) {
+      _toquesVersion = 0;
+    }
+    _ultimoToqueVersion = ahora;
+    _toquesVersion++;
+    HapticFeedback.selectionClick();
+    if (_toquesVersion >= 5) {
+      _toquesVersion = 0;
+      mostrarEasterEggPixelArt(context);
+    } else if (_toquesVersion >= 3) {
+      final faltan = 5 - _toquesVersion;
+      showNotice(
+        faltan == 1 ? '¡1 toque más para la sorpresa!' : 'Te faltan $faltan toques...',
+        color: kBlue,
+      );
+    }
+  }
 
   Future<void> _buscar() async {
     if (_revisando) return;
@@ -862,11 +886,22 @@ class _EstadoTarjetaActualizacion extends State<_TarjetaActualizacion> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Center(
-                  child: NoSplitText(
-                    ActualizacionService.etiquetaVersionActual,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                Center(
+                  child: GestureDetector(
+                    key: const Key('ajustes_version_easter_egg'),
+                    onTap: _alTocarVersion,
+                    behavior: HitTestBehavior.opaque,
+                    child: const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      child: NoSplitText(
+                        ActualizacionService.etiquetaVersionActual,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 10),

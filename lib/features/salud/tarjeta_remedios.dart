@@ -433,13 +433,16 @@ class _HojaAgregarRemedio extends StatefulWidget {
 
 class _EstadoHojaAgregarRemedio extends State<_HojaAgregarRemedio> {
   final TextEditingController _nombreCtrl = TextEditingController();
+  final FocusNode _nombreFocus = FocusNode();
   TimeOfDay _hora = const TimeOfDay(hour: 9, minute: 0);
   String? _fotoPath;
+  String? _errorNombre;
   bool _guardando = false;
 
   @override
   void dispose() {
     _nombreCtrl.dispose();
+    _nombreFocus.dispose();
     super.dispose();
   }
 
@@ -474,10 +477,15 @@ class _EstadoHojaAgregarRemedio extends State<_HojaAgregarRemedio> {
   Future<void> _guardar() async {
     final nombre = _nombreCtrl.text.trim();
     if (nombre.isEmpty) {
-      showNotice('Escribe el nombre del remedio.', color: kRed);
+      HapticFeedback.heavyImpact();
+      setState(() => _errorNombre = 'Escribe el nombre del remedio.');
+      _nombreFocus.requestFocus();
       return;
     }
-    setState(() => _guardando = true);
+    setState(() {
+      _errorNombre = null;
+      _guardando = true;
+    });
     int? notifId;
     if (PhoneNotificationService.instance.isSupported) {
       notifId = await PhoneNotificationService.instance.scheduleDailyReminder(
@@ -513,12 +521,24 @@ class _EstadoHojaAgregarRemedio extends State<_HojaAgregarRemedio> {
           ),
           const SizedBox(height: 12),
           TextField(
+            key: const Key('remedio_nombre_input'),
             controller: _nombreCtrl,
+            focusNode: _nombreFocus,
             textCapitalization: TextCapitalization.sentences,
             style: const TextStyle(fontSize: 18),
+            onChanged: (_) {
+              if (_errorNombre != null) {
+                setState(() => _errorNombre = null);
+              }
+            },
             decoration: InputDecoration(
               labelText: 'Nombre del remedio',
               hintText: 'Ej: Vitamina D, Eutirox...',
+              errorText: _errorNombre,
+              errorStyle: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+              ),
               prefixIcon: const Icon(Icons.medication_rounded),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
@@ -572,6 +592,7 @@ class _EstadoHojaAgregarRemedio extends State<_HojaAgregarRemedio> {
           ),
           const SizedBox(height: 16),
           FilledButton.icon(
+            key: const Key('remedio_guardar_btn'),
             onPressed: _guardando ? null : _guardar,
             style: FilledButton.styleFrom(
               backgroundColor: kGreen,

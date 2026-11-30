@@ -16,9 +16,11 @@ import 'package:itsmylife/features/economia/hoja_calculadora_vuelto.dart';
 import 'package:itsmylife/features/pictogramas/guia_viaje_metro.dart';
 import 'package:itsmylife/features/pictogramas/pantalla_guia_viaje.dart';
 import 'package:itsmylife/features/salud/remedios_model.dart';
+import 'package:itsmylife/features/salud/tarjeta_remedios.dart';
 import 'package:itsmylife/screens/actualizacion_screen.dart';
 import 'package:itsmylife/screens/settings.dart';
 import 'package:itsmylife/services/actualizacion_service.dart';
+import 'package:itsmylife/shared/widgets/easter_egg_pixel_art.dart';
 import 'package:itsmylife/services/display_refresh_service.dart';
 import 'package:itsmylife/services/phone_notification_service.dart';
 import 'package:itsmylife/services/storage_service.dart';
@@ -644,6 +646,48 @@ void main() {
         );
       },
     );
+  });
+
+  group('Validación de remedios (SAL-006) y Easter Egg Pixel Art', () {
+    testWidgets(
+      'guardar un remedio vacío muestra aviso visible dentro del formulario',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(child: SeccionRemedios()),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Agregar remedio'));
+        await tester.pumpAndSettle();
+
+        await tester.ensureVisible(find.byKey(const Key('remedio_guardar_btn')));
+        await tester.tap(find.byKey(const Key('remedio_guardar_btn')));
+        await tester.pump();
+
+        expect(find.text('Escribe el nombre del remedio.'), findsOneWidget);
+      },
+    );
+
+    testWidgets('Easter Egg Pixel Art renderiza animación 8-bit y responde', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(body: DialogoEasterEggPixelArt()),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(find.text('★ MODO SECRETO 8-BIT ★'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('easter_egg_celebrar_btn')));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.byKey(const Key('easter_egg_pixel_art_dialog')), findsOneWidget);
+    });
   });
 }
 
