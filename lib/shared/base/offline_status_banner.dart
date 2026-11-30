@@ -76,7 +76,7 @@ class EstadoConexion extends ValueNotifier<bool> {
   }
 
   Future<void> revisar() async {
-    if (_revisando) return;
+    if (_revisando || kIsWeb || _enPruebas) return;
     _revisando = true;
     try {
       final ok = await _haySalidaRed();

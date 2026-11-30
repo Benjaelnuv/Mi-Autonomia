@@ -1,7 +1,7 @@
 name: itsmylife
 description: "Mi Autonomía - Aplicación de apoyo a la vida independiente."
 publish_to: 'none'
-version: 0.9.0-beta.12+13
+version: 0.9.0-beta.13+14
 
 environment:
   sdk: ^3.13.4

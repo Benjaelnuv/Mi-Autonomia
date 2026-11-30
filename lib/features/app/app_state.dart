@@ -628,9 +628,29 @@ class EstadoAplicacion extends ChangeNotifier {
       calendarEvents.where((e) => _mismoDia(e.date, date)).toList()
         ..sort((a, b) => minutosDelDia(a.time) - minutosDelDia(b.time));
 
-  /// Turnos de un día, incluido el turno fijo de "Mi perfil" si corresponde.
+  /// Eventos únicos del usuario en [date] (excluye clones repetitivos de rutinas).
+  List<EventoCalendario> personalEventsFor(DateTime date) => calendarEvents
+      .where((e) => e.origen != OrigenDato.rutina && _mismoDia(e.date, date))
+      .toList()
+    ..sort((a, b) => minutosDelDia(a.time) - minutosDelDia(b.time));
+
+  /// Turnos puntuales (evento único en esa fecha), sin el horario fijo semanal.
+  List<TurnoCalendario> punctualShiftsFor(DateTime date) =>
+      calendarShifts.where((t) => _mismoDia(t.date, date)).toList()
+        ..sort((a, b) => minutosDelDia(a.start) - minutosDelDia(b.start));
+
+  /// Indica si en [date] aplica el horario fijo semanal configurado en Mi perfil.
+  bool hasFixedShiftOn(DateTime date) {
+    final fixed = workShift;
+    return fixed != null && fixed.weekdays.contains(date.weekday);
+  }
+
+  /// Turnos de un día. Si existe un turno puntual o turno cubierto anotado
+  /// específicamente para [date], reemplaza al turno fijo semanal solo por ese
+  /// día para evitar duplicados y falsos avisos de superposición.
   List<TurnoCalendario> shiftsFor(DateTime date) {
-    final list = calendarShifts.where((t) => _mismoDia(t.date, date)).toList();
+    final list = punctualShiftsFor(date);
+    if (list.isNotEmpty) return list;
     final fixed = workShift;
     if (fixed != null && fixed.weekdays.contains(date.weekday)) {
       list.add(
@@ -648,7 +668,7 @@ class EstadoAplicacion extends ChangeNotifier {
       ..sort((a, b) => minutosDelDia(a.start) - minutosDelDia(b.start));
   }
 
-  /// Cuántos turnos y eventos hay entre dos fechas (ambas incluidas).
+  /// Cuántos turnos y eventos reales hay entre dos fechas (ambas incluidas).
   ({int shifts, int events}) calendarCount(DateTime from, DateTime to) {
     var shifts = 0;
     var events = 0;
@@ -658,7 +678,7 @@ class EstadoAplicacion extends ChangeNotifier {
       d = DateTime(d.year, d.month, d.day + 1)
     ) {
       shifts += shiftsFor(d).length;
-      events += eventsFor(d).length;
+      events += personalEventsFor(d).length;
     }
     return (shifts: shifts, events: events);
   }

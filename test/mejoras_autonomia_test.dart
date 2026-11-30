@@ -824,6 +824,50 @@ void main() {
       },
     );
   });
+
+  group('Calendario limpio (turnos únicos) y Asistente sin conexión', () {
+    test('turno cubierto es evento único de 1 día y reemplaza turno fijo solo ese día', () async {
+      final estado = EstadoAplicacion();
+      // Turno fijo Lun a Vie 09:00-13:00
+      estado.setWorkShift(
+        TurnoLaboral(
+          description: 'Mi trabajo',
+          weekdays: const {1, 2, 3, 4, 5},
+          start: const TimeOfDay(hour: 9, minute: 0),
+          end: const TimeOfDay(hour: 13, minute: 0),
+        ),
+      );
+
+      final lunes = DateTime(2026, 11, 30); // lunes
+      final martes = DateTime(2026, 12, 1); // martes
+
+      // Antes: lunes tiene turno fijo, sin turnos puntuales.
+      expect(estado.punctualShiftsFor(lunes), isEmpty);
+      expect(estado.shiftsFor(lunes).length, 1);
+      expect(estado.shiftsFor(lunes).first.origen, OrigenDato.perfil);
+
+      // Agrega turno cubierto solo para el lunes
+      await estado.addCalendarShift(
+        TurnoCalendario(
+          title: 'Turno cubierto',
+          date: lunes,
+          start: const TimeOfDay(hour: 14, minute: 0),
+          end: const TimeOfDay(hour: 18, minute: 0),
+          esTurnoCubierto: true,
+        ),
+      );
+
+      // Lunes: solo 1 turno (el cubierto, sin duplicar el fijo).
+      expect(estado.punctualShiftsFor(lunes).length, 1);
+      expect(estado.shiftsFor(lunes).length, 1);
+      expect(estado.shiftsFor(lunes).first.esTurnoCubierto, isTrue);
+
+      // Martes: sigue sin turnos puntuales (no llenó otros días).
+      expect(estado.punctualShiftsFor(martes), isEmpty);
+      expect(estado.shiftsFor(martes).length, 1);
+      expect(estado.shiftsFor(martes).first.origen, OrigenDato.perfil);
+    });
+  });
 }
 
 class _InstaladorFalso implements InstaladorNativoApk {

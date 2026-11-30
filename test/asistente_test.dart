@@ -355,5 +355,64 @@ void main() {
       expect(find.text('Todo bien.'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets(
+      'sin conexión muestra banner, no alucina clima en caché y responde datos del teléfono',
+      (tester) async {
+        final sinRed = ValueNotifier<bool>(false);
+        addTearDown(sinRed.dispose);
+        final servicio = AsistenteService(
+          cliente: _cliente((_) async => throw http.ClientException('sin red')),
+        );
+        appState
+          ..asistenteConsentimiento = true
+          ..asistenteModoManual = false;
+
+        final climaViejo = ClimaModel(
+          comuna: 'Providencia',
+          fecha: '2026-11-28',
+          tempMin: 10,
+          tempMax: 25,
+          probLluvia: 0,
+          mensaje: 'Soleado en caché',
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: AsistentePopUp(
+                esPantallaCompleta: true,
+                asistente: servicio,
+                climaStream: Stream<ClimaModel?>.value(climaViejo),
+                feriadosStream: const Stream<List<EventoGlobalModel>>.empty(),
+                estadoConexion: sinRed,
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(
+          find.byKey(const Key('asistente_banner_sin_conexion')),
+          findsOneWidget,
+        );
+        expect(find.text('Sin conexión a internet'), findsOneWidget);
+
+        await preguntar(tester, '¿Cómo está el clima hoy?');
+        expect(find.textContaining('Soleado en caché'), findsNothing);
+        expect(
+          find.text(
+            'No tengo internet ahora. Revisa tu conexión e inténtalo de nuevo.',
+          ),
+          findsOneWidget,
+        );
+
+        await preguntar(tester, '¿Cómo voy con mi meta de agua?');
+        expect(
+          find.textContaining('Sin conexión (datos de tu teléfono):'),
+          findsOneWidget,
+        );
+      },
+    );
   });
 }

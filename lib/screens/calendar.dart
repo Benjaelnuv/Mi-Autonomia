@@ -151,17 +151,20 @@ class _EstadoPantallaCalendario extends State<PantallaCalendario>
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const TituloHoja('¿Qué quieres agregar?'),
-            Text('Día: $_selectedLabel', style: const TextStyle(fontSize: 18)),
+            NoSplitText(
+              'Día: $_selectedLabel (evento único solo para este día)',
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+            ),
             const SizedBox(height: 16),
             BotonGrande(
-              label: 'Un turno de trabajo',
+              label: 'Un turno de trabajo (solo este día)',
               icon: Icons.work,
               color: kGreen,
               onPressed: () => Navigator.pop(sheetContext, 'turno'),
             ),
             const SizedBox(height: 12),
             BotonGrande(
-              label: 'Un turno cubierto en el trabajo',
+              label: 'Un turno cubierto (solo este día)',
               icon: Icons.swap_horiz_rounded,
               color: const Color(0xFF0369A1),
               onPressed: () => Navigator.pop(sheetContext, 'turno_cubierto'),
@@ -205,11 +208,40 @@ class _EstadoPantallaCalendario extends State<PantallaCalendario>
               TituloHoja(
                 esTurnoCubierto ? 'Turno cubierto en el trabajo' : 'Nuevo turno',
               ),
-              NoSplitText(
-                'Día: $_selectedLabel',
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: colorTurno.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: colorTurno.withValues(alpha: 0.5),
+                    width: 1.5,
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    NoSplitText(
+                      'Evento único · Solo para el $_selectedLabel',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w900,
+                        color: colorTurno,
+                      ),
+                    ),
+                    NoSplitText(
+                      appState.hasFixedShiftOn(day)
+                          ? 'No se repite otros días y reemplaza tu horario fijo solo hoy.'
+                          : 'No se repite ni llena los demás días del calendario.',
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 12),
@@ -601,6 +633,43 @@ class _EstadoPantallaCalendario extends State<PantallaCalendario>
                         ),
                       ),
                     ),
+                    if (appState.workShift != null) ...[
+                      const SizedBox(height: 6),
+                      Container(
+                        key: const Key('calendario_resumen_turno_fijo'),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: kGreen.withValues(alpha: 0.10),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: kGreen.withValues(alpha: 0.4),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.work_history_rounded,
+                              color: kGreen,
+                              size: 24,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: NoSplitText(
+                                'Horario semanal (${_diasTurnoFijo(appState.workShift!.weekdays)}): '
+                                '${_rangoHoras(context, appState.workShift!.start, appState.workShift!.end)}',
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 8),
                     Container(
                       padding: const EdgeInsets.all(12),
@@ -661,63 +730,60 @@ class _EstadoPantallaCalendario extends State<PantallaCalendario>
                             children: [
                               for (var i = 0; i < lead; i++) const SizedBox(),
                               for (var day = 1; day <= days; day++)
-                                _DiaCalendario(
-                                  date: DateTime(
-                                    _month.year,
-                                    _month.month,
-                                    day,
-                                  ),
-                                  selected:
-                                      _selected.year == _month.year &&
-                                      _selected.month == _month.month &&
-                                      _selected.day == day,
-                                  today:
-                                      now.year == _month.year &&
-                                      now.month == _month.month &&
-                                      now.day == day,
-                                  hasShift: appState
-                                      .shiftsFor(
-                                        DateTime(
-                                          _month.year,
-                                          _month.month,
-                                          day,
-                                        ),
-                                      )
-                                      .isNotEmpty,
-                                  hasEvent:
-                                      appState
-                                          .eventsFor(
-                                            DateTime(
-                                              _month.year,
-                                              _month.month,
-                                              day,
-                                            ),
-                                          )
-                                          .isNotEmpty ||
-                                      globalEvents.any(
-                                        (event) => _sameDay(
-                                          event.fecha,
-                                          DateTime(
-                                            _month.year,
-                                            _month.month,
-                                            day,
-                                          ),
-                                        ),
-                                      ),
-                                  onTap: () => setState(
-                                    () => _selected = DateTime(
+                                Builder(
+                                  builder: (context) {
+                                    final fechaCelda = DateTime(
                                       _month.year,
                                       _month.month,
                                       day,
-                                    ),
-                                  ),
+                                    );
+                                    final turnosUnicos = appState
+                                        .punctualShiftsFor(fechaCelda);
+                                    final tieneTurnoUnico = turnosUnicos.any(
+                                      (t) => !t.esTurnoCubierto,
+                                    );
+                                    final tieneTurnoCubierto = turnosUnicos.any(
+                                      (t) => t.esTurnoCubierto,
+                                    );
+                                    final tieneTurnoFijo =
+                                        turnosUnicos.isEmpty &&
+                                        appState.hasFixedShiftOn(fechaCelda);
+                                    final tieneEventoUnico =
+                                        appState
+                                            .personalEventsFor(fechaCelda)
+                                            .isNotEmpty ||
+                                        globalEvents.any(
+                                          (event) => _sameDay(
+                                            event.fecha,
+                                            fechaCelda,
+                                          ),
+                                        );
+                                    return _DiaCalendario(
+                                      date: fechaCelda,
+                                      selected:
+                                          _selected.year == _month.year &&
+                                          _selected.month == _month.month &&
+                                          _selected.day == day,
+                                      today:
+                                          now.year == _month.year &&
+                                          now.month == _month.month &&
+                                          now.day == day,
+                                      hasFixedShift: tieneTurnoFijo,
+                                      hasShift: tieneTurnoUnico,
+                                      hasCoveredShift: tieneTurnoCubierto,
+                                      hasEvent: tieneEventoUnico,
+                                      onTap: () => setState(
+                                        () => _selected = fechaCelda,
+                                      ),
+                                    );
+                                  },
                                 ),
                             ],
                           ),
                           const SizedBox(height: 8),
                           const Wrap(
                             alignment: WrapAlignment.center,
-                            spacing: 22,
+                            spacing: 14,
                             runSpacing: 6,
                             children: [
                               Row(
@@ -725,11 +791,29 @@ class _EstadoPantallaCalendario extends State<PantallaCalendario>
                                 children: [
                                   _Punto(color: kGreen),
                                   SizedBox(width: 6),
-                                  NoSplitText(
-                                    'Turno',
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w700,
+                                  Flexible(
+                                    child: NoSplitText(
+                                      'Turno único',
+                                      style: TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  _Punto(color: Color(0xFF0369A1)),
+                                  SizedBox(width: 6),
+                                  Flexible(
+                                    child: NoSplitText(
+                                      'Turno cubierto',
+                                      style: TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w700,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -739,11 +823,13 @@ class _EstadoPantallaCalendario extends State<PantallaCalendario>
                                 children: [
                                   _Punto(color: kRed),
                                   SizedBox(width: 6),
-                                  NoSplitText(
-                                    'Evento',
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w700,
+                                  Flexible(
+                                    child: NoSplitText(
+                                      'Evento',
+                                      style: TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w700,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -1039,6 +1125,20 @@ class _TarjetaEventoGlobal extends StatelessWidget {
   }
 }
 
+String _diasTurnoFijo(Set<int> weekdays) {
+  final ordenados = weekdays.toList()..sort();
+  if (ordenados.length == 5 &&
+      ordenados.first == 1 &&
+      ordenados.last == 5) {
+    return 'Lun a Vie';
+  }
+  const cortos = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+  return ordenados
+      .where((d) => d >= 1 && d <= 7)
+      .map((d) => cortos[d - 1])
+      .join(', ');
+}
+
 String _capitalizar(String s) =>
     s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
 
@@ -1065,9 +1165,9 @@ class _TarjetaTurno extends StatelessWidget {
       _rangoHoras(context, shift.start, shift.end),
       if (shift.place != null) shift.place!,
       switch (shift.origen) {
-        OrigenDato.perfil => 'Se repite cada semana',
-        OrigenDato.remoto => 'De la base de datos',
-        _ => null,
+        OrigenDato.perfil => 'Horario semanal (Mi perfil)',
+        OrigenDato.remoto => 'Solo este día · Base de datos',
+        _ => 'Solo este día',
       },
     ].whereType<String>().join(' · ');
     return Card(
@@ -1267,7 +1367,9 @@ class _DiaCalendario extends StatelessWidget {
     required this.date,
     required this.selected,
     required this.today,
+    required this.hasFixedShift,
     required this.hasShift,
+    required this.hasCoveredShift,
     required this.hasEvent,
     required this.onTap,
   });
@@ -1275,7 +1377,9 @@ class _DiaCalendario extends StatelessWidget {
   final DateTime date;
   final bool selected;
   final bool today;
+  final bool hasFixedShift;
   final bool hasShift;
+  final bool hasCoveredShift;
   final bool hasEvent;
   final VoidCallback onTap;
 
@@ -1286,7 +1390,9 @@ class _DiaCalendario extends StatelessWidget {
     label: [
       '${date.day} de ${monthNames[date.month - 1]}',
       if (today) 'hoy',
-      if (hasShift) 'tiene turno',
+      if (hasCoveredShift) 'tiene turno cubierto',
+      if (hasShift) 'tiene turno único',
+      if (hasFixedShift) 'tiene horario semanal',
       if (hasEvent) 'tiene evento',
     ].join(', '),
     child: GestureDetector(
@@ -1295,7 +1401,9 @@ class _DiaCalendario extends StatelessWidget {
         margin: const EdgeInsets.all(3),
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: selected ? kBlue : null,
+          color: selected
+              ? kBlue
+              : (hasFixedShift ? kGreen.withValues(alpha: 0.13) : null),
           border: today ? Border.all(color: kYellow, width: 3) : null,
         ),
         child: Stack(
@@ -1315,7 +1423,7 @@ class _DiaCalendario extends StatelessWidget {
                 ),
               ),
             ),
-            if (hasShift || hasEvent)
+            if (hasShift || hasCoveredShift || hasEvent)
               Positioned(
                 bottom: 3,
                 child: Row(
@@ -1323,7 +1431,16 @@ class _DiaCalendario extends StatelessWidget {
                   children: [
                     if (hasShift)
                       _Punto(color: selected ? Colors.white : kGreen, size: 6),
-                    if (hasShift && hasEvent) const SizedBox(width: 3),
+                    if (hasShift && (hasCoveredShift || hasEvent))
+                      const SizedBox(width: 2),
+                    if (hasCoveredShift)
+                      _Punto(
+                        color: selected
+                            ? Colors.white
+                            : const Color(0xFF0369A1),
+                        size: 6,
+                      ),
+                    if (hasCoveredShift && hasEvent) const SizedBox(width: 2),
                     if (hasEvent)
                       _Punto(
                         color: selected

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -57,6 +58,7 @@ class AsistentePopUp extends StatefulWidget {
     this.asistente,
     this.climaStream,
     this.feriadosStream,
+    this.estadoConexion,
   });
 
   final bool esPantallaCompleta;
@@ -66,6 +68,7 @@ class AsistentePopUp extends StatefulWidget {
   final AsistenteService? asistente;
   final Stream<ClimaModel?>? climaStream;
   final Stream<List<EventoGlobalModel>>? feriadosStream;
+  final ValueListenable<bool>? estadoConexion;
 
   @override
   State<AsistentePopUp> createState() => _AsistentePopUpState();
@@ -95,6 +98,18 @@ class _AsistentePopUpState extends State<AsistentePopUp> {
   static const sinRespuestaManual =
       'Sin internet puedo contarte de tus tareas, tu calendario, el agua, '
       'tu dinero, el clima y los feriados. Toca uno de los botones.';
+
+  late final ValueListenable<bool> _conexion =
+      widget.estadoConexion ?? EstadoConexion.instancia;
+  bool _sinConexionEnConsulta = false;
+
+  bool get _sinConexion => !_conexion.value || _sinConexionEnConsulta;
+
+  void _alCambiarConexion() {
+    if (!mounted) return;
+    if (_conexion.value) _sinConexionEnConsulta = false;
+    setState(() {});
+  }
 
   /// El asistente usa internet solo con permiso y fuera del modo manual.
   bool get _usarInternet =>
@@ -126,6 +141,10 @@ class _AsistentePopUpState extends State<AsistentePopUp> {
     }
     _suscribirClima(appState.comuna, usarInyectado: true);
     appState.addListener(_alCambiarEstadoApp);
+    _conexion.addListener(_alCambiarConexion);
+    if (widget.estadoConexion == null) {
+      unawaited(EstadoConexion.instancia.revisar());
+    }
     final eventosStream =
         widget.feriadosStream ??
         (_firestore ??= FirestoreService()).streamEventos();
@@ -275,7 +294,13 @@ class _AsistentePopUpState extends State<AsistentePopUp> {
       if (esDatoPersonalTiempoReal && respaldoLocal != null) {
         // Los datos propios del teléfono (calendario, turnos, agua, tareas y
         // billetera) siempre se responden directo desde appState en tiempo real.
-        respuesta = respaldoLocal;
+        respuesta = _sinConexion
+            ? 'Sin conexión (datos de tu teléfono): $respaldoLocal'
+            : respaldoLocal;
+      } else if (!_conexion.value) {
+        // Sin internet confirmado: no se consultan ni inventan datos actualizados
+        // (como clima, panoramas o noticias) para evitar alucinaciones.
+        fallo = TipoFallo.sinConexion;
       } else if (!_usarInternet) {
         // Modo manual: nada sale del teléfono.
         respuesta = respaldoLocal ?? sinRespuestaManual;
@@ -287,6 +312,7 @@ class _AsistentePopUpState extends State<AsistentePopUp> {
         if (!mounted) return;
         switch (resultado) {
           case ConsultaExitosa(:final texto):
+            _sinConexionEnConsulta = false;
             final lower = texto.toLowerCase();
             final sinInfoRemota =
                 lower.contains('no tengo esa información') ||
@@ -301,8 +327,12 @@ class _AsistentePopUpState extends State<AsistentePopUp> {
                 ? respaldoLocal
                 : texto;
           case ConsultaFallida(:final tipo):
-            // Si hay una respuesta local útil, se prefiere a un error.
-            if (respaldoLocal != null) {
+            if (tipo == TipoFallo.sinConexion) {
+              // Marca sin conexión de inmediato y evita entregar clima en caché
+              // o respuestas genéricas como si fueran datos actualizados.
+              _sinConexionEnConsulta = true;
+              fallo = TipoFallo.sinConexion;
+            } else if (respaldoLocal != null) {
               respuesta = respaldoLocal;
             } else {
               fallo = tipo;
@@ -344,6 +374,7 @@ class _AsistentePopUpState extends State<AsistentePopUp> {
   void _reintentar() {
     final pregunta = _preguntaUsuario;
     if (pregunta == null || pregunta.trim().isEmpty) return;
+    _sinConexionEnConsulta = false;
     _consultar(pregunta);
   }
 
@@ -719,6 +750,7 @@ class _AsistentePopUpState extends State<AsistentePopUp> {
   @override
   void dispose() {
     appState.removeListener(_alCambiarEstadoApp);
+    _conexion.removeListener(_alCambiarConexion);
     _timerEscucha?.cancel();
     _climaSubscription?.cancel();
     _feriadosSubscription?.cancel();
@@ -1112,6 +1144,64 @@ class _AsistentePopUpState extends State<AsistentePopUp> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                if (_sinConexion) ...[
+                  Container(
+                    key: const Key('asistente_banner_sin_conexion'),
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? const Color(0xFF451A03)
+                          : const Color(0xFFFEF3C7),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: const Color(0xFFD97706),
+                        width: 2,
+                      ),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          Icons.wifi_off_rounded,
+                          color: isDark
+                              ? const Color(0xFFFBBF24)
+                              : const Color(0xFFB45309),
+                          size: 28,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              NoSplitText(
+                                'Sin conexión a internet',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w900,
+                                  color: isDark
+                                      ? const Color(0xFFFDE68A)
+                                      : const Color(0xFF78350F),
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              NoSplitText(
+                                'Solo puedo responder con los datos guardados en tu teléfono (tareas, agua, billetera y calendario). No puedo consultar clima ni datos actualizados de internet.',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w700,
+                                  color: isDark
+                                      ? Colors.white
+                                      : const Color(0xFF78350F),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 // Avatar con animación suave de flotación / respiración
                 Center(
                   child: _GatitoAvatarAnimado(
