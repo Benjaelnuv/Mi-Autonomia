@@ -10,6 +10,7 @@ import '../core/theme.dart';
 import '../services/agenda_widget_service.dart';
 import '../services/contactos_service.dart';
 import '../shared/base/base.dart';
+import '../shared/widgets/selector_horario_turno.dart';
 
 class PantallaPerfil extends StatefulWidget {
   const PantallaPerfil({super.key});
@@ -81,6 +82,17 @@ class _EstadoPantallaPerfil extends State<PantallaPerfil>
       showNotice('Escribe un nombre de al menos 2 letras.', color: kRed);
       return;
     }
+    final turno = _workShift;
+    if (turno != null &&
+        turno.start != null &&
+        turno.end != null &&
+        !HorarioTurnoHelper.rangoValido(turno.start!, turno.end!)) {
+      showNotice(
+        'La hora de salida del turno debe ser después de la entrada.',
+        color: kRed,
+      );
+      return;
+    }
     appState.updateProfile(
       name: name,
       birthday: _birthday,
@@ -96,72 +108,82 @@ class _EstadoPantallaPerfil extends State<PantallaPerfil>
     showNotice('Tu perfil se guardó correctamente.');
   }
 
-  Future<void> _pickShiftTime(TurnoLaboral shift, bool isStart) async {
-    final selected = await showTimePicker(
-      context: context,
-      initialTime:
-          (isStart ? shift.start : shift.end) ??
-          const TimeOfDay(hour: 9, minute: 0),
-    );
-    if (selected == null) return;
-    setState(() => isStart ? shift.start = selected : shift.end = selected);
-  }
+  static const _diasCortos = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 
-  /// Días de la semana y horario del turno fijo.
+  /// Días de la semana (abreviaturas claras SENADIS) y selector moderno de
+  /// horario del turno fijo sin reloj analógico confuso.
   Widget _editorTurno(TurnoLaboral shift) {
+    final inicio = shift.start ?? const TimeOfDay(hour: 9, minute: 0);
+    final fin = shift.end ?? const TimeOfDay(hour: 13, minute: 0);
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
-            '¿Qué días trabajas?',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+          Row(
+            children: [
+              const Expanded(
+                child: NoSplitText(
+                  '¿Qué días trabajas?',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                ),
+              ),
+              TextButton(
+                onPressed: () {
+                  HapticFeedback.selectionClick();
+                  setState(() {
+                    shift.weekdays
+                      ..clear()
+                      ..addAll(const [1, 2, 3, 4, 5]);
+                  });
+                },
+                child: const Text(
+                  'Lun a Vie',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           Wrap(
-            spacing: 6,
-            runSpacing: 6,
+            spacing: 8,
+            runSpacing: 8,
             children: [
               for (var day = 1; day <= 7; day++)
                 FilterChip(
                   label: Text(
-                    weekdayLetters[day - 1],
+                    _diasCortos[day - 1],
                     style: const TextStyle(
-                      fontSize: 17,
+                      fontSize: 15,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
                   tooltip: weekdayNames[day - 1],
-                  showCheckmark: false,
                   selected: shift.weekdays.contains(day),
-                  selectedColor: kGreen.withValues(alpha: 0.3),
-                  onSelected: (on) => setState(
-                    () => on
-                        ? shift.weekdays.add(day)
-                        : shift.weekdays.remove(day),
-                  ),
+                  selectedColor: kGreen.withValues(alpha: 0.28),
+                  onSelected: (on) {
+                    HapticFeedback.selectionClick();
+                    setState(
+                      () => on
+                          ? shift.weekdays.add(day)
+                          : shift.weekdays.remove(day),
+                    );
+                  },
                 ),
             ],
           ),
-          const SizedBox(height: 12),
-          ResponsiveButtonPair(
-            secundario: OutlinedButton.icon(
-              onPressed: () => _pickShiftTime(shift, true),
-              icon: const Icon(Icons.login),
-              label: NoSplitText(
-                'Entro ${shift.start?.format(context) ?? '--:--'}',
-                style: const TextStyle(fontSize: 16),
-              ),
-            ),
-            principal: OutlinedButton.icon(
-              onPressed: () => _pickShiftTime(shift, false),
-              icon: const Icon(Icons.logout),
-              label: NoSplitText(
-                'Salgo ${shift.end?.format(context) ?? '--:--'}',
-                style: const TextStyle(fontSize: 16),
-              ),
-            ),
+          const SizedBox(height: 14),
+          SelectorHorarioTurnoSenadis(
+            inicio: inicio,
+            fin: fin,
+            colorAcento: kGreen,
+            onCambiar: (nuevoInicio, nuevoFin) {
+              setState(() {
+                shift.start = nuevoInicio;
+                shift.end = nuevoFin;
+              });
+            },
           ),
         ],
       ),

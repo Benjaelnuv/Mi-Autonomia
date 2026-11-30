@@ -12,6 +12,7 @@ import '../services/voz/tts_service.dart';
 import '../core/state.dart';
 import '../core/theme.dart';
 import '../shared/base/base.dart';
+import '../shared/widgets/selector_horario_turno.dart';
 
 class PantallaCalendario extends StatefulWidget {
   const PantallaCalendario({super.key});
@@ -186,22 +187,17 @@ class _EstadoPantallaCalendario extends State<PantallaCalendario>
   Future<void> _showAddShift({bool turnoCubiertoInicial = false}) async {
     final day = DateTime(_selected.year, _selected.month, _selected.day);
     final placeController = TextEditingController();
-    TimeOfDay? start = const TimeOfDay(hour: 9, minute: 0);
-    TimeOfDay? end = const TimeOfDay(hour: 13, minute: 0);
+    TimeOfDay start = const TimeOfDay(hour: 9, minute: 0);
+    TimeOfDay end = const TimeOfDay(hour: 13, minute: 0);
     bool esTurnoCubierto = turnoCubiertoInicial;
 
     final save = await showSheet<bool>(
       context,
       StatefulBuilder(
         builder: (sheetContext, setSheetState) {
-          Future<void> pick(bool isStart) async {
-            final t = await showTimePicker(
-              context: sheetContext,
-              initialTime: (isStart ? start : end) ?? TimeOfDay.now(),
-            );
-            if (t == null) return;
-            setSheetState(() => isStart ? start = t : end = t);
-          }
+          final colorTurno =
+              esTurnoCubierto ? const Color(0xFF0369A1) : kGreen;
+          final horarioValido = HorarioTurnoHelper.rangoValido(start, end);
 
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -209,9 +205,12 @@ class _EstadoPantallaCalendario extends State<PantallaCalendario>
               TituloHoja(
                 esTurnoCubierto ? 'Turno cubierto en el trabajo' : 'Nuevo turno',
               ),
-              Text(
+              NoSplitText(
                 'Día: $_selectedLabel',
-                style: const TextStyle(fontSize: 18),
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
               const SizedBox(height: 12),
               SwitchListTile(
@@ -219,7 +218,7 @@ class _EstadoPantallaCalendario extends State<PantallaCalendario>
                 contentPadding: EdgeInsets.zero,
                 secondary: Icon(
                   esTurnoCubierto ? Icons.swap_horiz_rounded : Icons.work,
-                  color: esTurnoCubierto ? const Color(0xFF0369A1) : kGreen,
+                  color: colorTurno,
                 ),
                 title: const Text(
                   'Es un turno cubierto (reemplazo)',
@@ -233,26 +232,18 @@ class _EstadoPantallaCalendario extends State<PantallaCalendario>
                 onChanged: (v) => setSheetState(() => esTurnoCubierto = v),
               ),
               const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: _BotonHora(
-                      label: 'Entro',
-                      time: start,
-                      onTap: () => pick(true),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _BotonHora(
-                      label: 'Salgo',
-                      time: end,
-                      onTap: () => pick(false),
-                    ),
-                  ),
-                ],
+              SelectorHorarioTurnoSenadis(
+                inicio: start,
+                fin: end,
+                colorAcento: colorTurno,
+                onCambiar: (nuevoInicio, nuevoFin) {
+                  setSheetState(() {
+                    start = nuevoInicio;
+                    end = nuevoFin;
+                  });
+                },
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
               TextField(
                 controller: placeController,
                 maxLength: 40,
@@ -264,14 +255,16 @@ class _EstadoPantallaCalendario extends State<PantallaCalendario>
                   prefixIcon: const Icon(Icons.place),
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 6),
               BotonGrande(
                 label: esTurnoCubierto
                     ? 'Guardar turno cubierto'
                     : 'Guardar turno',
                 icon: Icons.check,
-                color: esTurnoCubierto ? const Color(0xFF0369A1) : kGreen,
-                onPressed: () => Navigator.pop(sheetContext, true),
+                color: colorTurno,
+                onPressed: horarioValido
+                    ? () => Navigator.pop(sheetContext, true)
+                    : null,
               ),
             ],
           );
@@ -1106,35 +1099,6 @@ class _TarjetaTurno extends StatelessWidget {
       ),
     );
   }
-}
-
-class _BotonHora extends StatelessWidget {
-  const _BotonHora({
-    required this.label,
-    required this.time,
-    required this.onTap,
-  });
-  final String label;
-  final TimeOfDay? time;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => OutlinedButton(
-    onPressed: onTap,
-    style: OutlinedButton.styleFrom(
-      padding: const EdgeInsets.symmetric(vertical: 14),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-    ),
-    child: Column(
-      children: [
-        Text(label, style: const TextStyle(fontSize: 16)),
-        Text(
-          time?.format(context) ?? '--:--',
-          style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900),
-        ),
-      ],
-    ),
-  );
 }
 
 /// Ícono de la barra: muestra si el calendario está conectado a la base de

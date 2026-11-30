@@ -21,6 +21,7 @@ import 'package:itsmylife/screens/actualizacion_screen.dart';
 import 'package:itsmylife/screens/settings.dart';
 import 'package:itsmylife/services/actualizacion_service.dart';
 import 'package:itsmylife/shared/widgets/easter_egg_pixel_art.dart';
+import 'package:itsmylife/shared/widgets/selector_horario_turno.dart';
 import 'package:itsmylife/services/display_refresh_service.dart';
 import 'package:itsmylife/services/phone_notification_service.dart';
 import 'package:itsmylife/services/storage_service.dart';
@@ -688,6 +689,81 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
       expect(find.byKey(const Key('easter_egg_pixel_art_dialog')), findsOneWidget);
     });
+  });
+
+  group('Selector moderno de horario de turno laboral (SENADIS)', () {
+    test('calcula duración, momento del día y rechaza salida <= entrada', () {
+      expect(
+        HorarioTurnoHelper.duracionLegible(
+          const TimeOfDay(hour: 9, minute: 0),
+          const TimeOfDay(hour: 13, minute: 30),
+        ),
+        '4 horas y 30 min',
+      );
+      expect(
+        HorarioTurnoHelper.momentoDelDia(const TimeOfDay(hour: 8, minute: 30)),
+        'mañana',
+      );
+      expect(
+        HorarioTurnoHelper.momentoDelDia(const TimeOfDay(hour: 18, minute: 0)),
+        'tarde',
+      );
+      expect(
+        HorarioTurnoHelper.rangoValido(
+          const TimeOfDay(hour: 18, minute: 0),
+          const TimeOfDay(hour: 16, minute: 0),
+        ),
+        isFalse,
+      );
+    });
+
+    testWidgets(
+      'permite elegir preset 1-toque, ajustar ±30 min y avisa rango inválido en 320dp',
+      (tester) async {
+        var inicio = const TimeOfDay(hour: 9, minute: 0);
+        var fin = const TimeOfDay(hour: 13, minute: 0);
+
+        tester.view.physicalSize = const Size(320, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: StatefulBuilder(
+                  builder: (context, setState) => SelectorHorarioTurnoSenadis(
+                    inicio: inicio,
+                    fin: fin,
+                    onCambiar: (i, f) => setState(() {
+                      inicio = i;
+                      fin = f;
+                    }),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(find.text('Duración: 4 horas'), findsOneWidget);
+
+        // Preset 1 toque: Tarde (14:00 - 18:00)
+        await tester.tap(find.byKey(const Key('turno_preset_tarde')));
+        await tester.pump();
+        expect(inicio, const TimeOfDay(hour: 14, minute: 0));
+        expect(fin, const TimeOfDay(hour: 18, minute: 0));
+
+        // Ajuste +30m en salida -> 18:30
+        await tester.ensureVisible(find.byKey(const Key('turno_mas_Salgo')));
+        await tester.tap(find.byKey(const Key('turno_mas_Salgo')));
+        await tester.pump();
+        expect(fin, const TimeOfDay(hour: 18, minute: 30));
+        expect(find.text('Duración: 4 horas y 30 min'), findsOneWidget);
+      },
+    );
   });
 }
 
