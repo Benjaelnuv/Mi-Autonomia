@@ -3,6 +3,7 @@ package com.example.itsmylife
 import android.Manifest
 import android.app.Activity
 import android.appwidget.AppWidgetManager
+import android.content.ClipData
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -151,6 +152,23 @@ class MainActivity : FlutterFragmentActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CANAL_ACTUALIZACION)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
+                    "obtenerVersionInstalada" -> {
+                        val version = try {
+                            val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                packageManager.getPackageInfo(
+                                    packageName,
+                                    PackageManager.PackageInfoFlags.of(0)
+                                )
+                            } else {
+                                @Suppress("DEPRECATION")
+                                packageManager.getPackageInfo(packageName, 0)
+                            }
+                            info.versionName
+                        } catch (_: Throwable) {
+                            null
+                        }
+                        result.success(version)
+                    }
                     "puedeInstalarPaquetes" -> {
                         val puede = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                             packageManager.canRequestPackageInstalls()
@@ -207,12 +225,14 @@ class MainActivity : FlutterFragmentActivity() {
                         result.success(lanzarInstaladorNativo(ruta))
                     }
                     "limpiarCacheApk" -> {
-                        try {
-                            val dir = File(cacheDir, "actualizaciones")
-                            if (dir.exists()) {
-                                dir.listFiles()?.forEach { it.delete() }
+                        if (!descargandoAhora.get()) {
+                            try {
+                                val dir = File(cacheDir, "actualizaciones")
+                                if (dir.exists()) {
+                                    dir.listFiles()?.forEach { it.delete() }
+                                }
+                            } catch (_: Throwable) {
                             }
-                        } catch (_: Throwable) {
                         }
                         result.success(true)
                     }
@@ -401,8 +421,10 @@ class MainActivity : FlutterFragmentActivity() {
             )
             val intent = Intent(Intent.ACTION_VIEW).apply {
                 setDataAndType(uri, "application/vnd.android.package-archive")
+                clipData = ClipData.newRawUri("apk", uri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
             }
             startActivity(intent)
             true

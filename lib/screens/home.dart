@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:animations/animations.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
@@ -248,6 +250,8 @@ class _BannerActualizacionDisponible extends StatefulWidget {
 
 class _EstadoBannerActualizacionDisponible
     extends State<_BannerActualizacionDisponible> {
+  bool _evaluandoAutoAbrir = false;
+
   @override
   void initState() {
     super.initState();
@@ -262,20 +266,34 @@ class _EstadoBannerActualizacionDisponible
   }
 
   void _revisarAutoAbrir() {
-    if (!mounted) return;
+    if (!mounted || _evaluandoAutoAbrir) return;
     final servicio = ActualizacionService.instancia;
     final info = servicio.disponible.value;
     if (info == null || servicio.pantallaMostradaEnEstaSesion) return;
     // No interrumpe si ya hay un diálogo, SOS o pantalla encima del Inicio.
     final rutaActual = ModalRoute.of(context);
     if (rutaActual != null && !rutaActual.isCurrent) return;
-    servicio.pantallaMostradaEnEstaSesion = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
+    _evaluandoAutoAbrir = true;
+    unawaited(_intentarAutoAbrir(info));
+  }
+
+  Future<void> _intentarAutoAbrir(InfoActualizacion info) async {
+    try {
+      final servicio = ActualizacionService.instancia;
+      final debeAbrir = await servicio.debeAutoAbrirPantalla(info.version);
+      if (!mounted || !debeAbrir) return;
       final sigueActual = ModalRoute.of(context)?.isCurrent ?? true;
       if (!sigueActual) return;
-      mostrarActualizacionGuiada(context, info);
-    });
+      servicio.pantallaMostradaEnEstaSesion = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final aunActual = ModalRoute.of(context)?.isCurrent ?? true;
+        if (!aunActual) return;
+        mostrarActualizacionGuiada(context, info);
+      });
+    } finally {
+      _evaluandoAutoAbrir = false;
+    }
   }
 
   @override

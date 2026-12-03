@@ -16,9 +16,10 @@ class InfoActualizacion {
     this.nombreArchivoApk,
     this.tamanoBytes,
     this.notas = '',
+    this.versionesIncluidas = 1,
   });
 
-  /// Etiqueta de versión limpia (ej. `0.9.0-beta.6`).
+  /// Etiqueta de versión limpia (ej. `0.9.0-beta.14`).
   final String version;
 
   /// Enlace directo al archivo `.apk` del release (nunca el `.zip` de código).
@@ -30,6 +31,10 @@ class InfoActualizacion {
   final String? nombreArchivoApk;
   final int? tamanoBytes;
   final String notas;
+
+  /// Cantidad de versiones nuevas acumuladas que se saltan/juntan en esta
+  /// descarga única (ej. de `beta.8` a `beta.14` → `6`).
+  final int versionesIncluidas;
 
   /// Tamaño aproximado en MB en lenguaje claro (ej. `21.2 MB`).
   String? get tamanoLegible {
@@ -213,6 +218,16 @@ class _InstaladorNativoAndroid implements InstaladorNativoApk {
       await _canal.invokeMethod<bool>('limpiarCacheApk');
     } catch (_) {}
   }
+
+  /// Lee `versionName` real del paquete instalado en Android (generado desde `pubspec.yaml`).
+  Future<String?> obtenerVersionInstalada() async {
+    if (!disponibleEnPlataforma) return null;
+    try {
+      return await _canal.invokeMethod<String>('obtenerVersionInstalada');
+    } catch (_) {
+      return null;
+    }
+  }
 }
 
 /// Revisa al abrir la aplicación si existe una versión más nueva de Mi Autonomía
@@ -223,17 +238,66 @@ class ActualizacionService {
 
   static final ActualizacionService instancia = ActualizacionService._();
 
-  /// Debe coincidir con la versión declarada en `pubspec.yaml` (sin `+build`).
-  static const String versionActual = '0.9.0-beta.11';
+  /// Respaldo sincronizado con `pubspec.yaml` (sin `+build`).
+  /// En Android real se prioriza `PackageManager.versionName` vía
+  /// [resolverVersionInstalada] para impedir bucles por desfase de constantes.
+  static const String versionActual = '0.9.0-beta.14';
 
-  /// Etiqueta amigable mostrada en Ajustes.
+  /// Etiqueta amigable mostrada en Ajustes como respaldo.
   static const String etiquetaVersionActual =
-      'Versión 0.9.0 beta 11 · Pre\u2011release';
+      'Versión 0.9.0 beta 14 · Pre\u2011release';
+
+  /// Versión efectiva detectada en el dispositivo (actualizada desde Android).
+  final ValueNotifier<String> versionEfectiva = ValueNotifier<String>(
+    versionActual,
+  );
+
+  /// Gancho opcional para pruebas unitarias sin canal nativo.
+  Future<String?> Function()? proveedorVersionInstalada;
+
+  /// Formatea una versión SemVer (ej. `0.9.0-beta.13` o `1.0.5`) en texto claro.
+  static String formatearEtiquetaVersion(String raw) {
+    final limpia = limpiarVersion(raw);
+    final matchBeta = RegExp(r'^(\d+\.\d+\.\d+)-beta\.(\d+)$').firstMatch(limpia);
+    if (matchBeta != null) {
+      return 'Versión ${matchBeta.group(1)} beta ${matchBeta.group(2)} · Pre\u2011release';
+    }
+    return 'Versión $limpia';
+  }
+
+  /// Obtiene la versión real instalada en Android (`PackageManager.versionName`)
+  /// y cae a [versionActual] fuera de Android o en pruebas.
+  Future<String> resolverVersionInstalada() async {
+    try {
+      String? nativa;
+      if (proveedorVersionInstalada != null) {
+        nativa = await proveedorVersionInstalada!();
+      } else {
+        final inst = instalador;
+        if (inst is _InstaladorNativoAndroid && inst.disponibleEnPlataforma) {
+          nativa = await inst.obtenerVersionInstalada();
+        }
+      }
+      if (nativa != null && nativa.trim().isNotEmpty) {
+        final limpia = limpiarVersion(nativa);
+        if (limpia.isNotEmpty) {
+          versionEfectiva.value = limpia;
+          return limpia;
+        }
+      }
+    } catch (e) {
+      debugPrint('ActualizacionService.resolverVersionInstalada: $e');
+    }
+    return versionEfectiva.value;
+  }
 
   /// Repositorio oficial donde se publican los Releases con APK.
   static const String repoGitHub = 'Benjaelnuv/Mi-Autonomia';
 
   static const _claveUltimaRevision = 'actualizacion_ultima_revision_ms';
+  static const _claveVersionPospuesta = 'actualizacion_pospuesta_version';
+  static const _clavePospuestaMs = 'actualizacion_pospuesta_ms';
+  static const _ventanaPosponer = Duration(hours: 6);
   static const _timeoutRed = Duration(seconds: 6);
 
   /// Última actualización disponible detectada (nulo si está al día).
@@ -242,6 +306,13 @@ class ActualizacionService {
 
   /// Evita mostrar la pantalla guiada automática más de una vez por apertura.
   bool pantallaMostradaEnEstaSesion = false;
+
+  /// Indica si ya hubo una revisión con red exitosa en esta ejecución.
+  /// Evita verificaciones periódicas innecesarias, pero permite reintentar
+  /// una sola vez si la app se abrió sin internet y luego recuperó señal.
+  bool _revisionExitosaEnSesion = false;
+
+  bool get necesitaReintentoRevision => !_revisionExitosaEnSesion && !_revisando;
 
   /// Puente nativo (reemplazable en pruebas).
   InstaladorNativoApk instalador = _InstaladorNativoAndroid();
@@ -255,10 +326,13 @@ class ActualizacionService {
     if (kIsWeb || _revisando) return;
     unawaited(instalador.limpiarCacheApk());
     try {
+      final versionInstalada = await resolverVersionInstalada();
       final info = await buscarActualizacion(
         cliente: cliente,
-        versionInstalada: versionActual,
+        versionInstalada: versionInstalada,
+        lanzarEnError: true,
       );
+      _revisionExitosaEnSesion = true;
       try {
         final prefs = await SharedPreferences.getInstance();
         await prefs.setInt(
@@ -277,11 +351,13 @@ class ActualizacionService {
   /// Devuelve [InfoActualizacion] si hay una versión más nueva con `.apk`,
   /// `null` si ya está al día, o lanza excepción si no hay red.
   Future<InfoActualizacion?> revisarManual({http.Client? cliente}) async {
+    final versionInstalada = await resolverVersionInstalada();
     final info = await buscarActualizacion(
       cliente: cliente,
-      versionInstalada: versionActual,
+      versionInstalada: versionInstalada,
       lanzarEnError: true,
     );
+    _revisionExitosaEnSesion = true;
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setInt(
@@ -293,10 +369,66 @@ class ActualizacionService {
     return info;
   }
 
-  /// Marca que la persona eligió "Más tarde" en esta sesión (el aviso en Inicio
-  /// y el botón en Ajustes siguen disponibles cuando quiera actualizar).
-  void posponerEnEstaSesion() {
+  /// Marca que la persona eligió "Más tarde" en esta sesión (y pospone el popup
+  /// automático durante 6 h para esa misma versión; el banner en Inicio y el
+  /// botón en Ajustes siguen disponibles si quiere actualizar antes, y una
+  /// versión más nueva siempre se muestra de inmediato).
+  void posponerEnEstaSesion({String? version}) {
     pantallaMostradaEnEstaSesion = true;
+    final v = version ?? disponible.value?.version;
+    if (v != null && v.trim().isNotEmpty) {
+      unawaited(_guardarPosposicion(limpiarVersion(v)));
+    }
+  }
+
+  Future<void> _guardarPosposicion(String versionLimpia) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_claveVersionPospuesta, versionLimpia);
+      await prefs.setInt(
+        _clavePospuestaMs,
+        DateTime.now().millisecondsSinceEpoch,
+      );
+    } catch (_) {}
+  }
+
+  /// Decide si corresponde abrir automáticamente la pantalla guiada para
+  /// [versionRemota]. Nunca abre más de una vez por sesión ni interrumpe si la
+  /// persona pospuso exactamente esa misma versión hace menos de 6 horas.
+  Future<bool> debeAutoAbrirPantalla(
+    String versionRemota, {
+    DateTime? ahora,
+  }) async {
+    if (pantallaMostradaEnEstaSesion) return false;
+    final instalada = versionEfectiva.value;
+    if (!esVersionMasNueva(instalada, versionRemota)) return false;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final pospuesta = prefs.getString(_claveVersionPospuesta);
+      final ms = prefs.getInt(_clavePospuestaMs);
+      if (pospuesta != null &&
+          ms != null &&
+          limpiarVersion(pospuesta) == limpiarVersion(versionRemota)) {
+        final transcurrido = (ahora ?? DateTime.now()).difference(
+          DateTime.fromMillisecondsSinceEpoch(ms),
+        );
+        if (transcurrido >= Duration.zero && transcurrido < _ventanaPosponer) {
+          return false;
+        }
+      }
+    } catch (_) {}
+    return true;
+  }
+
+  /// Reinicia los estados internos de sesión (útil para pruebas).
+  @visibleForTesting
+  void reiniciarEstadoPruebas() {
+    pantallaMostradaEnEstaSesion = false;
+    _revisionExitosaEnSesion = false;
+    _revisando = false;
+    proveedorVersionInstalada = null;
+    versionEfectiva.value = versionActual;
+    disponible.value = null;
   }
 
   /// Respaldo externo: abre la descarga del `.apk` en el navegador del sistema
@@ -319,7 +451,8 @@ class ActualizacionService {
   }
 
   /// Consulta GitHub Releases (incluye pre-releases beta publicados, excluye borradores)
-  /// y elige únicamente el primer asset `.apk` si la versión remota es superior.
+  /// y elige siempre la versión SemVer más alta disponible con asset `.apk`
+  /// (salto directo de `1.0.0` a `1.0.5`, nunca paso a paso).
   Future<InfoActualizacion?> buscarActualizacion({
     http.Client? cliente,
     String versionInstalada = versionActual,
@@ -334,7 +467,7 @@ class ActualizacionService {
       final uri = Uri.https(
         'api.github.com',
         '/repos/$repo/releases',
-        const {'per_page': '5'},
+        const {'per_page': '50'},
       );
       final resp = await httpClient
           .get(
@@ -346,6 +479,21 @@ class ActualizacionService {
           )
           .timeout(_timeoutRed);
 
+      if (resp.statusCode == 403 || resp.statusCode == 429) {
+        // Respaldo inmune al límite de 60 req/h por IP de api.github.com
+        // (clave cuando decenas de teléfonos se conectan en un mismo Wi-Fi).
+        final viaRedirect = await _buscarViaLatestRedirect(
+          httpClient,
+          versionInstalada: versionInstalada,
+          repo: repo,
+        );
+        if (viaRedirect != null) return viaRedirect.$1;
+        if (viaRedirect == null && lanzarEnError) {
+          throw Exception('HTTP ${resp.statusCode}');
+        }
+        return null;
+      }
+
       if (resp.statusCode != 200) {
         if (lanzarEnError) {
           throw Exception('HTTP ${resp.statusCode}');
@@ -356,6 +504,8 @@ class ActualizacionService {
       final decoded = jsonDecode(resp.body);
       if (decoded is! List) return null;
 
+      InfoActualizacion? mejor;
+      final versionesNuevasConApk = <String>{};
       for (final item in decoded) {
         if (item is! Map) continue;
         if (item['draft'] == true) continue;
@@ -388,11 +538,16 @@ class ActualizacionService {
         }
         if (urlApk == null) continue;
 
+        versionesNuevasConApk.add(versionRemota);
+        if (mejor != null && !esVersionMasNueva(mejor.version, versionRemota)) {
+          continue;
+        }
+
         final htmlUrl =
             Uri.tryParse((item['html_url'] ?? '').toString()) ?? urlApk;
         final notas = (item['body'] ?? '').toString().trim();
 
-        return InfoActualizacion(
+        mejor = InfoActualizacion(
           version: versionRemota,
           urlDescargaApk: urlApk,
           urlPaginaRelease: htmlUrl,
@@ -402,7 +557,16 @@ class ActualizacionService {
         );
       }
 
-      return null;
+      if (mejor == null) return null;
+      return InfoActualizacion(
+        version: mejor.version,
+        urlDescargaApk: mejor.urlDescargaApk,
+        urlPaginaRelease: mejor.urlPaginaRelease,
+        nombreArchivoApk: mejor.nombreArchivoApk,
+        tamanoBytes: mejor.tamanoBytes,
+        notas: mejor.notas,
+        versionesIncluidas: versionesNuevasConApk.length,
+      );
     } catch (e) {
       if (lanzarEnError) rethrow;
       debugPrint('ActualizacionService.buscarActualizacion: $e');
@@ -410,6 +574,51 @@ class ActualizacionService {
     } finally {
       _revisando = false;
       if (propio) httpClient.close();
+    }
+  }
+
+  /// Respaldo directo sin límite de API: sigue solo el 302 de `/releases/latest`
+  /// para obtener el tag publicado más reciente y construir la URL del `.apk`.
+  /// Devuelve `(info,)` si la consulta respondió (con `info == null` si ya está
+  /// al día), o `null` si tampoco pudo contactar GitHub.
+  Future<(InfoActualizacion?,)?> _buscarViaLatestRedirect(
+    http.Client httpClient, {
+    required String versionInstalada,
+    required String repo,
+  }) async {
+    try {
+      final latestUri = Uri.https('github.com', '/$repo/releases/latest');
+      final req = http.Request('HEAD', latestUri)
+        ..followRedirects = false
+        ..headers['User-Agent'] = 'Mi-Autonomia-App';
+      final streamed = await httpClient.send(req).timeout(_timeoutRed);
+      final location = streamed.headers['location'] ?? '';
+      await streamed.stream.drain<void>();
+      if (streamed.statusCode < 300 || streamed.statusCode >= 400) {
+        return null;
+      }
+      final match = RegExp(r'/releases/tag/([^/?#]+)').firstMatch(location);
+      if (match == null) return null;
+      final tag = Uri.decodeComponent(match.group(1)!).trim();
+      final versionRemota = limpiarVersion(tag);
+      if (!esVersionMasNueva(versionInstalada, versionRemota)) {
+        return (null,);
+      }
+      final urlApk = Uri.https(
+        'github.com',
+        '/$repo/releases/download/$tag/Mi-Autonomia.apk',
+      );
+      final urlPagina = Uri.https('github.com', '/$repo/releases/tag/$tag');
+      return (
+        InfoActualizacion(
+          version: versionRemota,
+          urlDescargaApk: urlApk,
+          urlPaginaRelease: urlPagina,
+          nombreArchivoApk: 'Mi-Autonomia.apk',
+        ),
+      );
+    } catch (_) {
+      return null;
     }
   }
 

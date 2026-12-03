@@ -854,8 +854,9 @@ class _EstadoTarjetaActualizacion extends State<_TarjetaActualizacion> {
       final info = await ActualizacionService.instancia.revisarManual();
       if (!mounted) return;
       if (info == null) {
+        final v = ActualizacionService.instancia.versionEfectiva.value;
         showNotice(
-          'Tu aplicación ya está al día (v${ActualizacionService.versionActual}).',
+          'Tu aplicación ya está al día (v$v).',
           color: kGreen,
           icon: Icons.verified_rounded,
         );
@@ -891,14 +892,21 @@ class _EstadoTarjetaActualizacion extends State<_TarjetaActualizacion> {
                     key: const Key('ajustes_version_easter_egg'),
                     onTap: _alTocarVersion,
                     behavior: HitTestBehavior.opaque,
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      child: NoSplitText(
-                        ActualizacionService.etiquetaVersionActual,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      child: ValueListenableBuilder<String>(
+                        valueListenable:
+                            ActualizacionService.instancia.versionEfectiva,
+                        builder: (_, v, _) => NoSplitText(
+                          ActualizacionService.formatearEtiquetaVersion(v),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
                     ),

@@ -65,6 +65,9 @@ class _EstadoPantallaActualizacionGuiada
   );
   String? _rutaApkDescargado;
   bool _esperandoRetornoPermiso = false;
+  bool _verificandoPermiso = false;
+  bool _instaladorEnCurso = false;
+  DateTime? _ultimoLanzamientoInstalador;
 
   @override
   void initState() {
@@ -159,6 +162,7 @@ class _EstadoPantallaActualizacionGuiada
     setState(() {
       _rutaApkDescargado = null;
       _esperandoRetornoPermiso = false;
+      _instaladorEnCurso = false;
       _estado = ProgresoActualizacion(
         fase: FaseActualizacion.descargando,
         porcentaje: 0,
@@ -243,30 +247,49 @@ class _EstadoPantallaActualizacionGuiada
   }
 
   Future<void> _verificarPermisoYContinuar() async {
-    final puede = await _instalador.puedeInstalarPaquetes();
-    if (!mounted || !puede || _rutaApkDescargado == null) return;
-    setState(() {
-      _esperandoRetornoPermiso = false;
-      _estado = ProgresoActualizacion(
-        fase: FaseActualizacion.listoParaInstalar,
-        porcentaje: 1.0,
-        rutaApk: _rutaApkDescargado,
-      );
-    });
-    if (appState.accessibilityAutoRead) _leerPasoActual();
-    await _lanzarInstalador();
+    if (_verificandoPermiso || _rutaApkDescargado == null) return;
+    _verificandoPermiso = true;
+    try {
+      final puede = await _instalador.puedeInstalarPaquetes();
+      if (!mounted || !puede || _rutaApkDescargado == null) return;
+      setState(() {
+        _esperandoRetornoPermiso = false;
+        _estado = ProgresoActualizacion(
+          fase: FaseActualizacion.listoParaInstalar,
+          porcentaje: 1.0,
+          rutaApk: _rutaApkDescargado,
+        );
+      });
+      if (appState.accessibilityAutoRead) _leerPasoActual();
+      await _lanzarInstalador();
+    } finally {
+      _verificandoPermiso = false;
+    }
   }
 
   Future<void> _lanzarInstalador() async {
     final ruta = _rutaApkDescargado;
-    if (ruta == null) return;
+    if (ruta == null || _instaladorEnCurso) return;
+    final ahora = DateTime.now();
+    if (_ultimoLanzamientoInstalador != null &&
+        ahora.difference(_ultimoLanzamientoInstalador!) <
+            const Duration(seconds: 2)) {
+      return;
+    }
+    _instaladorEnCurso = true;
+    _ultimoLanzamientoInstalador = ahora;
     HapticFeedback.mediumImpact();
-    final ok = await _instalador.instalarApk(ruta);
-    if (!ok && mounted) {
-      showNotice(
-        'No se pudo abrir el instalador automático. Puedes intentar desde el navegador.',
-        color: kRed,
-      );
+    try {
+      final ok = await _instalador.instalarApk(ruta);
+      if (!ok && mounted) {
+        _ultimoLanzamientoInstalador = null;
+        showNotice(
+          'No se pudo abrir el instalador automático. Puedes intentar desde el navegador.',
+          color: kRed,
+        );
+      }
+    } finally {
+      _instaladorEnCurso = false;
     }
   }
 
@@ -289,7 +312,9 @@ class _EstadoPantallaActualizacionGuiada
 
   void _posponerYCerrar() {
     HapticFeedback.selectionClick();
-    ActualizacionService.instancia.posponerEnEstaSesion();
+    ActualizacionService.instancia.posponerEnEstaSesion(
+      version: widget.info.version,
+    );
     Navigator.of(context).pop();
   }
 
@@ -535,20 +560,22 @@ class _VistaDisponible extends StatelessWidget {
         _CajaGuia(
           isDark: isDark,
           altoContraste: altoContraste,
-          children: const [
+          children: [
             _FilaBeneficio(
               icono: Icons.auto_awesome_rounded,
               color: kBlue,
-              texto: 'Tu aplicación funcionará mejor y más rápida.',
+              texto: info.versionesIncluidas > 1
+                  ? 'Salto directo: junta las mejoras de las últimas ${info.versionesIncluidas} versiones en una sola descarga.'
+                  : 'Tu aplicación funcionará mejor y más rápida.',
             ),
-            SizedBox(height: 12),
-            _FilaBeneficio(
+            const SizedBox(height: 12),
+            const _FilaBeneficio(
               icono: Icons.shield_rounded,
               color: kGreen,
               texto: 'No se borran tus tareas, contactos ni datos.',
             ),
-            SizedBox(height: 12),
-            _FilaBeneficio(
+            const SizedBox(height: 12),
+            const _FilaBeneficio(
               icono: Icons.bolt_rounded,
               color: Color(0xFFD97706),
               texto: 'Se descarga aquí mismo, sin abrir páginas web.',

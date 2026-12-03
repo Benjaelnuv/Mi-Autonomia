@@ -429,6 +429,10 @@ class _EstadoAplicacionItsMyLife extends State<AplicacionItsMyLife>
       // Un vaso pudo anotarse desde la notificación con la app en segundo
       // plano: se relee el disco para no pisarlo.
       appState.recargarComidasDesdeDisco();
+      // Si la app se abrió sin conexión, reintenta una única vez al volver.
+      if (ActualizacionService.instancia.necesitaReintentoRevision) {
+        unawaited(ActualizacionService.instancia.revisarAlAbrir());
+      }
     }
   }
 
