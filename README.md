@@ -1,82 +1,188 @@
-# Mi Autonomía (It's My Life)
+<div align="center">
 
-**Mi Autonomía** es una aplicación móvil diseñada para acompañar la vida diaria e independiente de personas jóvenes y adultas con síndrome de Down o discapacidad intelectual, con enfoque en **Lectura Fácil**, accesibilidad cognitiva y trato digno en español de Chile.
+<img src="assets/logo.png" alt="Logo de Mi Autonomía — It's My Life" width="116" />
 
-Funciona **sin necesidad de conexión permanente a internet** (*offline-first*), guarda los datos personales de forma privada en el teléfono y ofrece apoyo visual, sonoro (lectura en voz alta) y táctil en cada pantalla.
+# It's My Life — Mi Autonomía
 
-> 📖 ¿Buscas una guía paso a paso para aprender a usarla? Revisa el **[Manual de Usuario](MANUAL_USUARIO.md)**.
->
-> 📦 **Descargar última versión Android (APK ~21 MB):** [Mi-Autonomia.apk (descarga directa)](https://github.com/Benjaelnuv/Mi-Autonomia/releases/latest/download/Mi-Autonomia.apk) · [Ver Releases](https://github.com/Benjaelnuv/Mi-Autonomia/releases)
+**Aplicación móvil *offline-first* diseñada para fortalecer la vida independiente de personas jóvenes y adultas, con accesibilidad cognitiva real, Lectura Fácil y voz natural en español de Chile.**
+
+<p>
+  <a href="https://github.com/Benjaelnuv/Mi-Autonomia/releases/latest">
+    <img src="https://img.shields.io/github/v/release/Benjaelnuv/Mi-Autonomia?include_prereleases&style=for-the-badge&label=Versi%C3%B3n&color=0D47A1" alt="Última versión" />
+  </a>
+  <img src="https://img.shields.io/badge/Flutter-3.47%2B-02569B?style=for-the-badge&logo=flutter&logoColor=white" alt="Flutter 3.47+" />
+  <img src="https://img.shields.io/badge/Dart-3.13%2B-0175C2?style=for-the-badge&logo=dart&logoColor=white" alt="Dart 3.13+" />
+  <img src="https://img.shields.io/badge/Android-ARM64%20%7C%20ARMv7-3DDC84?style=for-the-badge&logo=android&logoColor=black" alt="Android" />
+  <img src="https://img.shields.io/badge/Pruebas-551%20aprobadas-1B7A36?style=for-the-badge" alt="551 pruebas aprobadas" />
+  <img src="https://img.shields.io/badge/APK%20Release-~21%20MB-0369A1?style=for-the-badge" alt="APK ~21 MB" />
+</p>
+
+<p>
+  <a href="https://github.com/Benjaelnuv/Mi-Autonomia/releases/latest/download/Mi-Autonomia.apk"><strong>Descargar APK Android</strong></a>
+  &nbsp;·&nbsp;
+  <a href="docs/Manual_de_Uso_Its_My_Life.pdf"><strong>Manual de Uso (PDF)</strong></a>
+  &nbsp;·&nbsp;
+  <a href="MANUAL_USUARIO.md"><strong>Guía Rápida</strong></a>
+  &nbsp;·&nbsp;
+  <a href="ESTANDAR_INCLUSION_DOWN_SENADIS.md"><strong>Estándar de Accesibilidad</strong></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/Benjaelnuv/Mi-Autonomia/releases"><strong>Releases</strong></a>
+</p>
+
+</div>
 
 ---
 
-## Qué incluye la aplicación
+> [!TIP]
+> **Instalación directa y actualizaciones dentro de la app:** descarga [`Mi-Autonomia.apk`](https://github.com/Benjaelnuv/Mi-Autonomia/releases/latest/download/Mi-Autonomia.apk) en tu teléfono Android. Cuando exista una nueva versión, la aplicación la descarga e instala desde la misma interfaz conservando todos tus datos locales.
 
-| Módulo | Qué permite hacer |
+## ¿Por qué existe este proyecto?
+
+La mayoría de las apps de productividad asumen lectura rápida, menús densos y conexión constante a internet. **Mi Autonomía** invierte esa lógica para acompañar el día a día real de personas adultas con síndrome de Down o discapacidad intelectual:
+
+- **Comprensión sin fricción:** lenguaje directo y respetuoso para adultos en segunda persona, botones táctiles mínimos de `48–56 dp`, cero palabras partidas (`NoSplitText`) y relojes 100 % digitales.
+- **Voz humana y dictado universal:** motor TTS neural local optimizado para español de Chile (`"mil pesos"`, `"Línea 4 A"`, `"una en punto"`) y botón de dictado voz a texto disponible en cada campo de escritura no secreto.
+- **Offline-First y privacidad:** agenda, dinero, remedios, pictogramas y guía del Metro de Santiago funcionan sin internet guardando la información en el propio teléfono.
+- **Fluidez y batería real:** arquitectura de `0 FPS` en reposo, soporte adaptativo `60 / 120 Hz` LTPO en Android y APK optimizado de ~21 MB.
+
+---
+
+## Módulos principales
+
+| Módulo | Capacidades clave |
 | :--- | :--- |
-| **Inicio** | Resumen claro del día, clima de tu comuna en Santiago con recomendación literal de vestimenta, aviso accesible cuando existe una actualización disponible, acceso rápido al Asistente y navegación a cada módulo. |
-| **Mi día** | Lista de tareas diarias con pictogramas, rutinas paso a paso y despertador con alarma a pantalla completa. |
-| **Mi salud** | Control de hidratación con **meta diaria personalizable** (o desactivable según indicación del equipo de salud), barra animada y **tope preventivo de seguridad en el contador (12 vasos / 3,0 L)** con aviso suave desde el vaso 10; registro de 5 comidas diarias (Desayuno, Almuerzo, Once, Cena y Colación) con sprites pixel art; contador de pasos y registro de sueño; módulo **Mis remedios** con horario, foto de la caja y confirmación en 1 toque; y seguimiento privado de **Mi ciclo**. |
-| **Mis ahorros** | Billetera personal con registro de ingresos y gastos, metas de ahorro (**Mis deseos**) con progreso visual, y **Calculadora visual de vuelto en pesos chilenos (CLP)** con billetes y monedas reales. |
-| **Mi calendario** | Agenda mensual con eventos personales, **turnos laborales** (fijos y por fecha), rutinas y feriados oficiales de Chile (sin desfase UTC). |
-| **Mis pictogramas** | Comunicador visual con voz en español de Chile (transporte, comidas típicas chilenas, salud, ayuda) y **Guía paso a paso "Cómo llegar" en el Metro de Santiago** (las 7 líneas, priorizando menos combinaciones). |
-| **Mi tiempo libre** | Panoramas accesibles en Santiago, catálogo **En casa** conectado a Firestore (actualizado mensualmente con películas, videojuegos accesibles y actividades offline-first), mapa con ubicación real y botón de auxilio **SOS** accesible sin PIN. |
-| **Mi asistente** | Asistente interactivo por voz o texto que responde sobre clima, ropa, tareas, calendario, **feriados y turnos laborales**, ahorros y agua; además permite **ejecutar acciones directas con confirmación en 1 toque** (anotar agua, agregar tareas, registrar gastos o ingresos). |
-| **Widgets de Android** | Widget de Agenda y Agua en la pantalla principal (con antispam y límite diario) y Widget SOS 2×2 de acceso inmediato. |
-| **Actualizaciones in-app** | Al abrir la aplicación verifica nuevas versiones en **GitHub Releases** y guía la descarga e instalación **nativa dentro de la app** (sin abrir Chrome), con barra de progreso en tiempo real, lectura en voz alta y 3 pasos bajo estándar **SENADIS / Lectura Fácil**, conservando todos los datos. |
+| **Inicio** | Resumen contextual **«Ahora en tu día»**, clima por comuna de Santiago con sugerencia práctica de vestimenta, acceso rápido al Asistente, perfil y verificación de actualizaciones in-app. |
+| **Mis tareas (`Mi día`)** | Planificación diaria y **multi-semana (`-4` a `+12` semanas)** con indicadores de días ocupados, creación inclusiva por **dibujos, voz o texto**, **5 sonidos personalizados por categoría** con vista previa y rutinas paso a paso con alarma a pantalla completa. |
+| **Mis pictogramas** | Comunicador visual 100 % offline con lectura en voz alta en 1 toque, tarjetas personalizables por voz o texto y **Guía de viaje del Metro de Santiago** (las 7 líneas con menor cantidad de combinaciones). |
+| **Mi salud** | Control de hidratación con meta diaria personalizable y respuesta desde la notificación, registro de comidas, **Mis remedios** con foto de caja/pastilla y alerta sonora dedicada, contador de pasos, sueño y **Mi ciclo** opcional. |
+| **Mi calendario** | Agenda mensual sincronizada con *Mi día*, feriados oficiales de Chile, eventos con aviso anticipado y **turnos laborales o cubiertos puntuales de 1 día**. |
+| **Mi dinero** | Gestión intuitiva por **semáforo** (verde ingresos, amarillo metas de ahorro, rojo gastos/retiros) y **Calculadora de vuelto en pesos chilenos (CLP)** con billetes y monedas reales. |
+| **Mi tiempo libre** | Panoramas en Santiago, catálogo **En casa** con respaldo offline, mapa de ubicación y acceso directo a **Pedir ayuda (SOS)**. |
+| **Mi asistente** | Consultas por voz con detección automática de silencio o escritura sobre clima, agenda, ahorros, agua y turnos, con acciones confirmables en 1 toque y aviso **Sin conexión**. |
 
 ---
 
-## Accesibilidad, rendimiento y eficiencia energética
+## Widgets nativos de Android
 
-- **Estándar WCAG 2.2 AA/AAA y SENADIS Chile:** botones grandes (mínimo `48–56 dp`), lenguaje directo en segunda persona, sin términos infantilizantes ni palabras partidas en pantalla (`NoSplitText` con cota rápida `O(n)` y caché LRU).
-- **Voz (TTS) humana y térmicamente eficiente:** motor único compartido en toda la app (`TtsService` singleton), selección automática de voces neurales locales de Android (`com.google.android.tts` sin tráfico de red ni modelos pesados), selector de voz en **Ajustes**, pausas naturales con expansión de unidades/precios/horas y detención inmediata al pasar a segundo plano.
-- **Ajustes reactivos al instante:** modo oscuro, 3 tamaños de letra (`Normal`, `Grande`, `Muy grande`), alto contraste, reducción de animaciones, lectura automática, tipo de voz y velocidad se aplican de inmediato sin reiniciar la app.
-- **Fluidez real a 60 Hz / 120 Hz con bajo consumo de batería:** soporte nativo LTPO/120 Hz (`MainActivity.kt` libera la tasa alta en `onPause()`), **0 FPS en reposo** (sin animaciones infinitas quemando GPU), capas aisladas con `RepaintBoundary`, reconstrucción selectiva del `MaterialApp` raíz, *debounce* de notificaciones nativas, pausa automática del chequeo DNS en segundo plano y caché de 30 min + `getLastKnownPosition()` para el clima local.
-- **APK liviano (~21 MB):** compilación con R8 (`isMinifyEnabled` + `isShrinkResources`), reglas ProGuard seguras (`android/app/proguard-rules.pro`), compresión de librerías nativas `.so`, filtro de recursos a español (`es`), símbolos separados (`--split-debug-info`) y soporte para 100 % de teléfonos Android reales (`arm64-v8a` y `armeabi-v7a`, excluyendo `x86_64`).
-- **Privacidad primero:** el PIN personal se almacena de forma segura en el dispositivo y el modo manual permite usar el asistente 100 % sin internet.
+Tres widgets independientes para la pantalla de inicio del teléfono, utilizables **sin abrir la app ni ingresar PIN**:
 
----
-
-## Tecnologías principales
-
-- **Flutter 3.47+ / Dart 3.13+** (Android e iOS)
-- **Almacenamiento local:** `shared_preferences` y `flutter_secure_storage`
-- **Voz y accesibilidad:** `flutter_tts` (voces neurales locales `es-CL` / LatAm con motor único) y `speech_to_text`
-- **Notificaciones, sensores, mapas y actualizaciones:** `flutter_local_notifications`, `home_widget`, `pedometer`, `geolocator`, `flutter_map`, `url_launcher`, `ActualizacionService` (API pública de GitHub Releases)
-- **Servicios en la nube (opcionales con respaldo local):** Firebase (Auth anónimo y Firestore con reglas de solo lectura), Cloudflare Workers (asistente contextual e integración de clima) y **pipelines automatizadas en Python + GitHub Actions** (`actualizar_clima.py`, `actualizar_feriados.py`, `actualizar_actividades.py` con traducción automática al español).
-- **Integraciones nativas Android (Kotlin) y empaquetado:** selector nativo de contacto de emergencia (`ContactsContract`), control adaptativo de refresco 60/120 Hz, widgets de escritorio y optimización R8/ProGuard (`proguard-rules.pro`).
+| Widget | Tamaño | Funciones directas |
+| :--- | :---: | :--- |
+| **Mi día y tareas** | `4×2` | Muestra pendientes del día, permite tacharlos con un toque, sumar `+1` vaso de agua y ver saldo y próximo evento. |
+| **Pictogramas Mi Autonomía** | `2×2` | Cuadrícula de acceso inmediato a **Pictogramas**, **Ayuda**, **Agua** y **Casa** con lectura automática. |
+| **SOS Mi Autonomía** | `2×2` | Llamada o marcado directo al contacto de apoyo configurado y pantalla de auxilio de alto contraste. |
 
 ---
 
-## Instalación y compilación (desarrolladores)
+## Arquitectura general
 
-### Requisitos
-- Flutter SDK `>= 3.47.0`
-- Android Studio / Android SDK (compileSdk `37`) y JDK `17` o `21`
-
-### Ejecutar en desarrollo
-```bash
-flutter pub get
-flutter run
+```mermaid
+flowchart LR
+    UI["Pantallas Flutter\n(Lectura Fácil · BotonArmonioso · 320dp–2.0x)"] --> State["EstadoAplicacion\n(Provider / Estado Reactivo)"]
+    State --> Local["Almacenamiento Local\nSharedPreferences + SecureStorage"]
+    UI --> Voice["Motor de Voz\nTtsService (Singleton) + SttService (VAD)"]
+    Voice --> Norm["SpeechTextNormalizer\nes-CL natural"]
+    State --> Native["Capa Nativa Android (Kotlin)\nMainActivity + BroadcastReceivers"]
+    Native --> Widgets["Widgets 4x2 / 2x2\nAgenda · Pictogramas · SOS"]
+    Native --> Device["Hardware y Sistema\nSonidos .wav · Notificaciones · 120Hz · Contactos · APK Installer"]
+    State -. "Opcional / Online" .-> Cloud["Servicios Externos\nFirebase Firestore + GitHub Releases + Clima"]
 ```
 
-### Verificar calidad y pruebas automatizadas
-El proyecto cuenta con **400+ pruebas** (unitarias, de widgets y pruebas de caja negra sin desbordes en `320 / 360 / 412 dp` con escalas de texto `1.0x` a `2.0x`):
+<details>
+<summary><strong>Ver estructura del repositorio</strong></summary>
+
+```text
+Mi_Autonomia_Kirksaso/
+├── android/app/src/main/
+│   ├── kotlin/com/example/itsmylife/   # MainActivity, AgendaWidgetProvider, PictogramasWidgetProvider, SosWidgetProvider
+│   └── res/
+│       ├── layout/                     # Layouts RemoteViews de los 3 widgets
+│       ├── raw/                        # Sonidos personalizados (.wav) + alarma_suave + keep.xml
+│       └── xml/                        # Proveedores de widgets, FileProvider y shortcuts
+├── assets/                             # Logo, mascota del asistente, pictogramas, sprites pixel art y clima
+├── docs/                               # Manual de Uso en PDF, informes de auditoría y esquema SQL de referencia
+├── lib/
+│   ├── config/                         # Configuración Firebase
+│   ├── core/                           # Estado global, tema, tokens visuales y utilidades base
+│   ├── data/                           # Comunas de Santiago y feriados oficiales de Chile
+│   ├── features/                       # Lógica desacoplada por dominio (mi_dia, pictogramas, economia, salud, ciclo, logros)
+│   ├── models/                         # Modelos de dominio
+│   ├── screens/                        # Pantallas principales y hojas modales modularizadas
+│   ├── services/                       # Notificaciones, sonidos, TTS/STT, actualización in-app, pasos y clima
+│   └── shared/                         # Sistema de diseño armonioso, selector horario digital y dictado por voz
+└── test/                               # 551 pruebas (unitarias, caja negra, estabilidad, accesibilidad y zero-overflow)
+```
+
+</details>
+
+---
+
+## Ingeniería, accesibilidad y calidad
+
+- **Estándar verificable:** pruebas automatizadas de no desborde en anchos de `320 dp`, `360 dp` y `412 dp` escalando tipografía desde `1.0x` hasta `2.0x`.
+- **Calidad estática y funcional:** `flutter analyze` con **0 problemas** y **551 / 551 pruebas aprobadas**, incluyendo validación estructural `RemoteViews` de los layouts Android.
+- **Empaquetado optimizado:** minificación y reducción de recursos con R8 (`android/app/proguard-rules.pro`), compresión de librerías `.so`, filtrado de recursos al español y separación de símbolos de depuración (`~21 MB`).
+
+---
+
+## Stack tecnológico
+
+| Capa | Herramientas |
+| :--- | :--- |
+| **Framework y lenguaje** | Flutter `3.47+` · Dart `3.13+` · Kotlin (Android SDK 37) |
+| **Persistencia y seguridad** | `shared_preferences` · `flutter_secure_storage` · `local_auth` |
+| **Voz y notificaciones** | `flutter_tts` · `speech_to_text` · `flutter_local_notifications` · `timezone` |
+| **Dispositivo y widgets** | `home_widget` · `pedometer` · `geolocator` · `image_picker` · `flutter_map` |
+| **Nube y automatización** | Firebase (`firebase_auth`, `cloud_firestore`) · GitHub Releases · Python workflows (`actualizar_*.py`) |
+
+---
+
+## Desarrollo local
+
+### Prerrequisitos
+- **Flutter SDK** `>= 3.47.0` (`Dart >= 3.13.0`)
+- **Android Studio / Android SDK** (`compileSdk 37`) y **JDK 17**
+
+### Comandos principales
+
 ```bash
+# 1. Instalar dependencias
+flutter pub get
+
+# 2. Ejecutar en dispositivo o emulador
+flutter run
+
+# 3. Análisis estático y batería completa de pruebas (551 tests)
 flutter analyze
 flutter test
 ```
 
-### Generar APK optimizado de producción (~21 MB, Android ARM 32/64 bits)
+<details>
+<summary><strong>Compilar APK de producción optimizado (~21 MB)</strong></summary>
+
 ```bash
-flutter build apk --release --target-platform android-arm,android-arm64 --split-debug-info=build/app/outputs/symbols
+flutter build apk --release \
+  --target-platform android-arm,android-arm64 \
+  --split-debug-info=build/app/outputs/symbols
 ```
-El archivo generado queda en `build/app/outputs/flutter-apk/app-release.apk` (copiable como `Mi-Autonomia.apk` para publicar en GitHub Releases con `gh release create`).
+
+El instalador final queda en `build/app/outputs/flutter-apk/app-release.apk`.
+
+</details>
 
 ---
 
-## Documentación adicional
+## Documentación disponible
 
-- **[Manual de Usuario (Lectura Fácil)](MANUAL_USUARIO.md):** guía paso a paso para personas usuarias, familias y grabación de video tutorial.
-- **[Estándar de Inclusión y Accesibilidad (SENADIS / WCAG 2.2 / Ley 21.719)](ESTANDAR_INCLUSION_DOWN_SENADIS.md):** marco normativo, criterios medibles C1–C17, evidencia de pruebas y protocolo de validación con usuarios.
+| Recurso | Descripción |
+| :--- | :--- |
+| **[Manual de Uso Didáctico (PDF)](docs/Manual_de_Uso_Its_My_Life.pdf)** | Guía visual paso a paso de 8 páginas para jóvenes, adultos, familias, personas de apoyo y fundaciones. |
+| **[Manual de Usuario (Markdown)](MANUAL_USUARIO.md)** | Guía de referencia rápida por pantalla y flujo de uso. |
+| **[Estándar de Inclusión y Accesibilidad](ESTANDAR_INCLUSION_DOWN_SENADIS.md)** | Marco de diseño inclusivo, criterios C1–C17 y protocolo de validación. |
+| **[Esquema de Calendario (SQL)](docs/base_de_datos/esquema_calendario.sql)** | Modelo relacional documentado de eventos, turnos y rutinas. |
+
+---
+
+<div align="center">
+  <sub>Construido con enfoque en accesibilidad cognitiva, autonomía y trato digno · Proyecto de Vinculación con el Medio</sub>
+</div>
