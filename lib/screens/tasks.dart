@@ -11,10 +11,12 @@ import '../features/mi_dia/pantalla_mi_dia.dart';
 import '../features/tasks/parser_voz_tarea.dart';
 import '../features/tasks/tasks_controller.dart';
 import '../services/phone_notification_service.dart';
+import '../services/sonidos_notificacion.dart';
 import '../services/voz/stt_service.dart';
 import '../services/voz/tts_service.dart';
 import '../shared/base/base.dart';
 import '../shared/widgets/barra_dictado_voz.dart';
+import '../shared/widgets/boton_dictado_input.dart';
 import '../shared/widgets/selector_horario_turno.dart';
 
 /// "Mis tareas" abre "Mi día" (Fase B). La clase y su ruta se mantienen
@@ -75,6 +77,18 @@ class _EstadoHojaAgregarTarea extends State<_HojaAgregarTarea>
   CategoriaPlantillaTarea? _categoria;
   PlantillaTarea? _picked;
   bool _horaDetectadaPorVoz = false;
+  TipoSonidoNotificacion? _sonidoManual;
+
+  TipoSonidoNotificacion get _sonidoEfectivo {
+    if (_sonidoManual != null) return _sonidoManual!;
+    final titulo = _ctrl.text.trim().isNotEmpty
+        ? _ctrl.text.trim()
+        : (_picked?.title ?? '');
+    return inferirSonidoNotificacion(
+      titulo,
+      categoria: _categoria?.name,
+    );
+  }
 
   DateTime get _diaObjetivo {
     final base = widget.fecha ?? DateTime.now();
@@ -161,8 +175,10 @@ class _EstadoHojaAgregarTarea extends State<_HojaAgregarTarea>
     final TimeOfDay? time = _sinHora ? null : _time;
     final dia = _diaObjetivo;
     final esHoy = _esHoy;
+    final sonidoElegido = _sonidoEfectivo;
 
     // Se cierra la hoja antes de esperar permisos o persistencia.
+    unawaited(detenerVistaPreviaSonido());
     Navigator.of(context).pop();
 
     if (!esHoy) {
@@ -170,9 +186,10 @@ class _EstadoHojaAgregarTarea extends State<_HojaAgregarTarea>
       final notificationsScheduled =
           time == null ||
           !PhoneNotificationService.instance.isSupported ||
-          await PhoneNotificationService.instance.scheduleCalendarEvents([
-            evento,
-          ]);
+          await PhoneNotificationService.instance.scheduleCalendarEvents(
+            [evento],
+            sonido: sonidoElegido,
+          );
       if (evento.notificationId != null) {
         await appState.saveLocalEvent(evento);
       }
@@ -202,7 +219,11 @@ class _EstadoHojaAgregarTarea extends State<_HojaAgregarTarea>
         time == null ||
         !PhoneNotificationService.instance.isSupported ||
         (task.notificationId = await PhoneNotificationService.instance
-                .scheduleDailyReminder(title: title, time: time)) !=
+                .scheduleDailyReminder(
+                  title: title,
+                  time: time,
+                  sonido: sonidoElegido,
+                )) !=
             null;
     showNotice(
       notificationsScheduled
@@ -442,6 +463,19 @@ class _EstadoHojaAgregarTarea extends State<_HojaAgregarTarea>
             variante: VarianteBoton.tonal,
             alTocar: _pickTime,
           ),
+          const SizedBox(height: 12),
+          _SelectorSonidoNotificacion(
+            sonido: _sonidoEfectivo,
+            onElegir: (s) {
+              HapticFeedback.selectionClick();
+              setState(() => _sonidoManual = s);
+              unawaited(reproducirVistaPreviaSonido(s));
+            },
+            onProbar: () {
+              HapticFeedback.selectionClick();
+              unawaited(reproducirVistaPreviaSonido(_sonidoEfectivo));
+            },
+          ),
         ],
         const SizedBox(height: 6),
         SwitchListTile(
@@ -578,6 +612,10 @@ class _CampoTextoTarea extends StatelessWidget {
         hintStyle: TextStyle(
           color: isDark ? Colors.white70 : const Color(0xFF475569),
         ),
+        suffixIcon: BotonDictadoInput(
+          controller: controller,
+          onDictado: onChanged,
+        ),
         filled: true,
         fillColor: isDark ? const Color(0xFF1E2638) : const Color(0xFFF1F5F9),
         border: OutlineInputBorder(
@@ -659,6 +697,81 @@ class _FichaPlantilla extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _SelectorSonidoNotificacion extends StatelessWidget {
+  const _SelectorSonidoNotificacion({
+    required this.sonido,
+    required this.onElegir,
+    required this.onProbar,
+  });
+
+  final TipoSonidoNotificacion sonido;
+  final ValueChanged<TipoSonidoNotificacion> onElegir;
+  final VoidCallback onProbar;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      key: const Key('selector_sonido_notificacion'),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF1E2638) : const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(AppTokens.radio),
+        border: Border.all(
+          color: isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.notifications_active_rounded, color: kBlue),
+              const SizedBox(width: 8),
+              const Expanded(
+                child: NoSplitText(
+                  'Sonido del aviso',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                ),
+              ),
+              IconButton.filledTonal(
+                key: const Key('boton_probar_sonido'),
+                tooltip: 'Probar sonido elegido',
+                onPressed: onProbar,
+                icon: const Icon(Icons.volume_up_rounded),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            sonido.descripcion,
+            style: TextStyle(
+              fontSize: 14,
+              color: isDark ? Colors.white70 : const Color(0xFF475569),
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final tipo in TipoSonidoNotificacion.values)
+                ChoiceChip(
+                  key: Key('sonido_chip_${tipo.clave}'),
+                  avatar: Icon(tipo.icono, size: 18),
+                  label: Text(tipo.etiqueta),
+                  selected: sonido == tipo,
+                  onSelected: (_) => onElegir(tipo),
+                ),
+            ],
+          ),
+        ],
       ),
     );
   }

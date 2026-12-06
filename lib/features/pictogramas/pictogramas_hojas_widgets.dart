@@ -180,6 +180,12 @@ class _EstadoHojaAgregarOpcion extends State<_HojaAgregarOpcion> {
             labelText: 'Escribe la opción',
             errorText: _error,
             errorStyle: const TextStyle(fontSize: 16),
+            suffixIcon: BotonDictadoInput(
+              controller: _texto,
+              onDictado: (_) {
+                if (_error != null) setState(() => _error = null);
+              },
+            ),
             border: const OutlineInputBorder(),
           ),
         ),

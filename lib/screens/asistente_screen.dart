@@ -15,6 +15,7 @@ import '../models/evento_global_model.dart';
 import '../services/asistente_service.dart';
 import '../services/firestore_service.dart';
 import '../shared/base/base.dart';
+import '../shared/widgets/boton_dictado_input.dart';
 
 part 'asistente_contexto_local.dart';
 part 'asistente_widgets.dart';
@@ -913,6 +914,11 @@ class _AsistentePopUpState extends State<AsistentePopUp> {
                           Icons.keyboard_rounded,
                           color: Color(0xFF009DFF),
                           size: 24,
+                        ),
+                        suffixIcon: BotonDictadoInput(
+                          controller: _inputController,
+                          compacto: true,
+                          onDictado: (_) => setState(() {}),
                         ),
                         hintText: 'Escribe tu pregunta aquí',
                         hintStyle: TextStyle(

@@ -353,6 +353,25 @@ List<DateTime> diasDeLaSemana(DateTime dia, {int primerDia = primerDiaSemana}) {
   ];
 }
 
+/// Etiqueta legible para la semana que se está mirando en "Mi día".
+String etiquetaSemana(List<DateTime> diasSemana, DateTime hoy) {
+  final inicio = diasSemana.first;
+  final fin = diasSemana.last;
+  final inicioHoy = diasDeLaSemana(hoy).first;
+  final diffDias = DateTime.utc(inicio.year, inicio.month, inicio.day)
+      .difference(DateTime.utc(inicioHoy.year, inicioHoy.month, inicioHoy.day))
+      .inDays;
+  final diffSemanas = (diffDias / 7).round();
+  if (diffSemanas == 0) return 'Esta semana';
+  final rango = inicio.month == fin.month
+      ? '${inicio.day}–${fin.day} ${monthNames[fin.month - 1]}'
+      : '${inicio.day} ${monthNames[inicio.month - 1]}–${fin.day} ${monthNames[fin.month - 1]}';
+  if (diffSemanas == 1) return 'Próxima semana · $rango';
+  if (diffSemanas == -1) return 'Semana pasada · $rango';
+  if (diffSemanas > 1) return 'En $diffSemanas semanas · $rango';
+  return 'Hace ${-diffSemanas} semanas · $rango';
+}
+
 String abreviaturaDia(DateTime d) => kAbreviaturasDia[d.weekday - 1];
 
 /// Nombre completo para lectores de pantalla: "domingo 22".

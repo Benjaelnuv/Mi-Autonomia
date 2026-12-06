@@ -10,6 +10,7 @@ import '../core/theme.dart';
 import '../services/agenda_widget_service.dart';
 import '../services/contactos_service.dart';
 import '../shared/base/base.dart';
+import '../shared/widgets/boton_dictado_input.dart';
 import '../shared/widgets/selector_horario_turno.dart';
 
 class PantallaPerfil extends StatefulWidget {
@@ -304,9 +305,10 @@ class _EstadoPantallaPerfil extends State<PantallaPerfil>
             textCapitalization: TextCapitalization.words,
             maxLength: 20,
             style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               labelText: '¿Cómo quieres que te llamemos?',
-              prefixIcon: Icon(Icons.person_outline),
+              prefixIcon: const Icon(Icons.person_outline),
+              suffixIcon: BotonDictadoInput(controller: _name),
             ),
           ),
           const SizedBox(height: 10),
@@ -319,11 +321,21 @@ class _EstadoPantallaPerfil extends State<PantallaPerfil>
               labelText: 'Teléfono de apoyo',
               hintText: 'Ejemplo: 133',
               prefixIcon: const Icon(Icons.phone_outlined),
-              suffixIcon: IconButton(
-                key: const Key('perfil_ayuda_contactos'),
-                tooltip: 'Elegir desde mis contactos',
-                icon: const Icon(Icons.contacts_rounded, color: kBlue),
-                onPressed: _mostrarPopupContactosApoyo,
+              suffixIcon: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  BotonDictadoInput(
+                    controller: _emergencyPhone,
+                    soloNumeros: true,
+                    compacto: true,
+                  ),
+                  IconButton(
+                    key: const Key('perfil_ayuda_contactos'),
+                    tooltip: 'Elegir desde mis contactos',
+                    icon: const Icon(Icons.contacts_rounded, color: kBlue),
+                    onPressed: _mostrarPopupContactosApoyo,
+                  ),
+                ],
               ),
             ),
           ),

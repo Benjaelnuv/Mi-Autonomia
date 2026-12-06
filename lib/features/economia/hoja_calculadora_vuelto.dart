@@ -5,6 +5,7 @@ import '../../core/theme.dart';
 import '../../screens/wishlist.dart';
 import '../../services/voz/tts_service.dart';
 import '../../shared/base/base.dart';
+import '../../shared/widgets/boton_dictado_input.dart';
 import '../validaciones.dart';
 import 'calculadora_vuelto.dart';
 
@@ -76,9 +77,14 @@ class _EstadoHojaCalculadoraVuelto extends State<HojaCalculadoraVuelto> {
             inputFormatters: const [FormateadorMilesMonto()],
             onChanged: (_) => setState(() {}),
             style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900),
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               prefixText: '\$ ',
               hintText: '3.500',
+              suffixIcon: BotonDictadoInput(
+                controller: _ctrlPrecio,
+                esMonto: true,
+                onDictado: (_) => setState(() {}),
+              ),
             ),
           ),
           const SizedBox(height: 16),

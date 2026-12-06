@@ -184,16 +184,31 @@ class _HojaDetalleClimaState extends State<_HojaDetalleClima> {
               decoration: InputDecoration(
                 hintText: 'Busca tu comuna (ej. Maipú, Buin...)',
                 prefixIcon: const Icon(Icons.search_rounded, size: 26),
-                suffixIcon: _buscadorCtrl.text.isEmpty
-                    ? null
-                    : IconButton(
+                suffixIcon: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    BotonDictadoInput(
+                      controller: _buscadorCtrl,
+                      reemplazarTexto: true,
+                      compacto: true,
+                      onDictado: (_) => setState(() {}),
+                    ),
+                    if (_buscadorCtrl.text.isNotEmpty)
+                      IconButton(
                         tooltip: 'Borrar búsqueda',
                         icon: const Icon(Icons.close_rounded),
+                        constraints: const BoxConstraints(
+                          minWidth: 40,
+                          minHeight: 40,
+                        ),
+                        padding: const EdgeInsets.all(6),
                         onPressed: () {
                           _buscadorCtrl.clear();
                           setState(() {});
                         },
                       ),
+                  ],
+                ),
                 filled: true,
                 fillColor: isDark
                     ? const Color(0xFF1E293B)

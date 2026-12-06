@@ -151,6 +151,13 @@ class _EstadoHojaIngreso extends State<_HojaIngreso>
               prefixText: '\$ ',
               hintText: '0',
               errorText: _error,
+              suffixIcon: BotonDictadoInput(
+                controller: _ctrl,
+                esMonto: true,
+                onDictado: (_) {
+                  if (_error != null) setState(() => _error = null);
+                },
+              ),
               filled: true,
               fillColor: surfaceColor(context),
               border: OutlineInputBorder(
@@ -184,6 +191,7 @@ class _EstadoHojaIngreso extends State<_HojaIngreso>
               labelText: 'Motivo del ingreso',
               hintText: 'Ejemplo: Mi sueldo o mesada',
               prefixIcon: const Icon(Icons.source_rounded, color: _verde),
+              suffixIcon: BotonDictadoInput(controller: _ctrlMotivo),
               filled: true,
               fillColor: surfaceColor(context),
               border: OutlineInputBorder(
@@ -323,6 +331,13 @@ class _EstadoHojaRetiro extends State<_HojaRetiro>
               prefixText: '\$ ',
               hintText: '0',
               errorText: _error,
+              suffixIcon: BotonDictadoInput(
+                controller: _ctrlMonto,
+                esMonto: true,
+                onDictado: (_) {
+                  if (_error != null) setState(() => _error = null);
+                },
+              ),
               filled: true,
               fillColor: surfaceColor(context),
               border: OutlineInputBorder(
@@ -473,6 +488,7 @@ class _EstadoHojaRetiro extends State<_HojaRetiro>
             style: const TextStyle(fontSize: 18),
             decoration: InputDecoration(
               hintText: '¿En qué la vas a usar? (opcional)',
+              suffixIcon: BotonDictadoInput(controller: _ctrlMotivo),
               filled: true,
               fillColor: surfaceColor(context),
               border: OutlineInputBorder(
@@ -640,6 +656,13 @@ class _EstadoHojaDeposito extends State<_HojaDeposito>
             prefixText: '\$ ',
             hintText: '0',
             errorText: _error,
+            suffixIcon: BotonDictadoInput(
+              controller: _ctrl,
+              esMonto: true,
+              onDictado: (_) {
+                if (_error != null) setState(() => _error = null);
+              },
+            ),
             filled: true,
             fillColor: surfaceColor(context),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(18)),
@@ -720,6 +743,13 @@ class _EstadoHojaSacarDeDeseo extends State<_HojaSacarDeDeseo>
             prefixText: '\$ ',
             hintText: '0',
             errorText: _error,
+            suffixIcon: BotonDictadoInput(
+              controller: _ctrl,
+              esMonto: true,
+              onDictado: (_) {
+                if (_error != null) setState(() => _error = null);
+              },
+            ),
             filled: true,
             fillColor: surfaceColor(context),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(18)),
@@ -793,6 +823,13 @@ class _EstadoHojaAumentarMeta extends State<_HojaAumentarMeta>
           decoration: InputDecoration(
             prefixText: '\$ ',
             errorText: _error,
+            suffixIcon: BotonDictadoInput(
+              controller: _ctrl,
+              esMonto: true,
+              onDictado: (_) {
+                if (_error != null) setState(() => _error = null);
+              },
+            ),
             filled: true,
             fillColor: surfaceColor(context),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(18)),
@@ -922,6 +959,7 @@ class _EstadoHojaNuevoDeseo extends State<_HojaNuevoDeseo>
           textCapitalization: TextCapitalization.sentences,
           decoration: InputDecoration(
             hintText: 'Ejemplo: Zapatillas, Audífonos...',
+            suffixIcon: BotonDictadoInput(controller: _ctrlNombre),
             filled: true,
             fillColor: surfaceColor(context),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(18)),
@@ -939,6 +977,13 @@ class _EstadoHojaNuevoDeseo extends State<_HojaNuevoDeseo>
             prefixText: '\$ ',
             hintText: '20.000',
             errorText: _error,
+            suffixIcon: BotonDictadoInput(
+              controller: _ctrlMeta,
+              esMonto: true,
+              onDictado: (_) {
+                if (_error != null) setState(() => _error = null);
+              },
+            ),
             filled: true,
             fillColor: surfaceColor(context),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(18)),

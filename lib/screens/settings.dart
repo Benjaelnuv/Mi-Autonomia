@@ -10,6 +10,7 @@ import '../services/actualizacion_service.dart';
 import '../services/contactos_service.dart';
 import '../services/voz/tts_service.dart';
 import '../shared/base/base.dart';
+import '../shared/widgets/boton_dictado_input.dart';
 import '../shared/widgets/easter_egg_pixel_art.dart';
 
 class PantallaConfiguracion extends StatefulWidget {
@@ -787,9 +788,10 @@ class _EstadoHojaEditarContactoEmergencia
           controller: _nombreCtrl,
           textCapitalization: TextCapitalization.words,
           style: const TextStyle(fontSize: 18),
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             labelText: 'Nombre (ej: Mamá, Papá, Hermana)',
-            prefixIcon: Icon(Icons.person_rounded),
+            prefixIcon: const Icon(Icons.person_rounded),
+            suffixIcon: BotonDictadoInput(controller: _nombreCtrl),
           ),
         ),
         const SizedBox(height: 12),
@@ -797,10 +799,14 @@ class _EstadoHojaEditarContactoEmergencia
           controller: _telCtrl,
           keyboardType: TextInputType.phone,
           style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             labelText: 'Teléfono',
             hintText: '+56912345678',
-            prefixIcon: Icon(Icons.phone_rounded),
+            prefixIcon: const Icon(Icons.phone_rounded),
+            suffixIcon: BotonDictadoInput(
+              controller: _telCtrl,
+              soloNumeros: true,
+            ),
           ),
         ),
         const SizedBox(height: 16),

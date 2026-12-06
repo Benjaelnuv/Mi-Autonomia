@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../core/theme.dart';
 import '../../services/voz/tts_service.dart';
 import '../../shared/base/base.dart';
+import '../../shared/widgets/boton_dictado_input.dart';
 import 'guia_viaje_metro.dart';
 import 'metro_lineas.dart';
 
@@ -347,16 +348,31 @@ class _EstadoHojaBuscarEstacion extends State<_HojaBuscarEstacion> {
                 decoration: InputDecoration(
                   hintText: 'Escribe el nombre de la estación',
                   prefixIcon: const Icon(Icons.search_rounded),
-                  suffixIcon: _ctrl.text.isEmpty
-                      ? null
-                      : IconButton(
+                  suffixIcon: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      BotonDictadoInput(
+                        controller: _ctrl,
+                        reemplazarTexto: true,
+                        compacto: true,
+                        onDictado: (_) => setState(() {}),
+                      ),
+                      if (_ctrl.text.isNotEmpty)
+                        IconButton(
                           tooltip: 'Borrar búsqueda',
                           icon: const Icon(Icons.close_rounded),
+                          constraints: const BoxConstraints(
+                            minWidth: 40,
+                            minHeight: 40,
+                          ),
+                          padding: const EdgeInsets.all(6),
                           onPressed: () {
                             _ctrl.clear();
                             setState(() {});
                           },
                         ),
+                    ],
+                  ),
                 ),
               ),
             ),

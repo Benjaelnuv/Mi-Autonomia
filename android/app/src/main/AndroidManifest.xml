@@ -84,7 +84,8 @@
         <!-- Widget nativo para la pantalla de inicio de Android (Agenda y Tareas) -->
         <receiver
             android:name=".AgendaWidgetProvider"
-            android:exported="true">
+            android:exported="true"
+            android:label="Mi día y tareas">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>

@@ -2,6 +2,7 @@
 <resources>
     <string name="sos_widget_descripcion">Llama a tu persona de confianza o muestra el pictograma de ayuda.</string>
     <string name="pictogramas_widget_descripcion">Abre tus pictogramas o habla con un toque: Ayuda, Agua o Casa.</string>
+    <string name="agenda_widget_descripcion">Mira tus tareas pendientes, registra agua y revisa tu próximo evento.</string>
     <string name="acceso_pictogramas_corto">Pictogramas</string>
     <string name="acceso_pictogramas_largo">Abrir mis pictogramas</string>
     <string name="acceso_sos_corto">Pedir ayuda</string>

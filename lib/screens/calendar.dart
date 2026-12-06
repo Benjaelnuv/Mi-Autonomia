@@ -12,6 +12,7 @@ import '../services/voz/tts_service.dart';
 import '../core/state.dart';
 import '../core/theme.dart';
 import '../shared/base/base.dart';
+import '../shared/widgets/boton_dictado_input.dart';
 import '../shared/widgets/selector_horario_turno.dart';
 
 part 'calendar_widgets.dart';
@@ -287,6 +288,7 @@ class _EstadoPantallaCalendario extends State<PantallaCalendario>
                       ? '¿Dónde o a quién cubres? (opcional)'
                       : '¿Dónde? (opcional)',
                   prefixIcon: const Icon(Icons.place),
+                  suffixIcon: BotonDictadoInput(controller: placeController),
                 ),
               ),
               const SizedBox(height: 6),
@@ -429,9 +431,10 @@ class _EstadoPantallaCalendario extends State<PantallaCalendario>
               autofocus: true,
               maxLength: 40,
               style: const TextStyle(fontSize: 20),
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 labelText: '¿Qué quieres recordar?',
-                prefixIcon: Icon(Icons.edit_calendar),
+                prefixIcon: const Icon(Icons.edit_calendar),
+                suffixIcon: BotonDictadoInput(controller: _eventController),
               ),
               onSubmitted: (_) => _addEvent(),
             ),

@@ -839,6 +839,10 @@ class _EstadoHojaAgregarComida extends State<_HojaAgregarComida>
           onChanged: (_) => setState(() => _error = false),
           decoration: InputDecoration(
             hintText: 'Mi comida...',
+            suffixIcon: BotonDictadoInput(
+              controller: _ctrl,
+              onDictado: (_) => setState(() => _error = false),
+            ),
             filled: true,
             fillColor: surfaceColor(context),
             border: OutlineInputBorder(

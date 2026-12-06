@@ -245,7 +245,17 @@ class _EstadoDialogoDuracion extends State<_DialogoDuracion> {
       FilteringTextInputFormatter.digitsOnly,
       LengthLimitingTextInputFormatter(2),
     ],
-    decoration: InputDecoration(labelText: label),
+    decoration: InputDecoration(
+      labelText: label,
+      suffixIcon: BotonDictadoInput(
+        controller: controller,
+        soloNumeros: true,
+        compacto: true,
+        onDictado: (_) {
+          if (_error != null) setState(() => _error = null);
+        },
+      ),
+    ),
     onChanged: (_) {
       if (_error != null) setState(() => _error = null);
     },

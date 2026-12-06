@@ -35,9 +35,13 @@ class PantallaMiDia extends StatefulWidget {
 }
 
 class _EstadoPantallaMiDia extends State<PantallaMiDia> {
+  static const int _minDesplazamientoSemanas = -4;
+  static const int _maxDesplazamientoSemanas = 12;
+
   late final RelojMiDia _reloj = RelojMiDia(ahora: widget.ahora);
   late DateTime _seleccionado = _reloj.dia.value;
   late DateTime _hoyAnterior = _reloj.dia.value;
+  int _desplazamientoSemanas = 0;
 
   /// Posponer solo en pantalla (no crea notificaciones nuevas).
   final Map<String, DateTime> _pospuestos = {};
@@ -62,10 +66,41 @@ class _EstadoPantallaMiDia extends State<PantallaMiDia> {
     if (!mounted) return;
     setState(() {
       // Si se miraba "hoy", la selección sigue al nuevo día.
-      if (_seleccionado == _hoyAnterior) _seleccionado = nuevoHoy;
+      if (_seleccionado == _hoyAnterior) {
+        _seleccionado = nuevoHoy;
+        _desplazamientoSemanas = 0;
+      }
       _hoyAnterior = nuevoHoy;
       _pospuestos.clear();
       _vecesPospuesto.clear();
+    });
+  }
+
+  void _cambiarSemana(DateTime hoy, int delta) {
+    final nuevo = (_desplazamientoSemanas + delta).clamp(
+      _minDesplazamientoSemanas,
+      _maxDesplazamientoSemanas,
+    );
+    if (nuevo == _desplazamientoSemanas) return;
+    HapticFeedback.selectionClick();
+    final semanaActual = diasDeLaSemana(
+      DateTime(hoy.year, hoy.month, hoy.day + _desplazamientoSemanas * 7),
+    );
+    final indice = semanaActual.indexOf(_seleccionado);
+    final nuevaSemana = diasDeLaSemana(
+      DateTime(hoy.year, hoy.month, hoy.day + nuevo * 7),
+    );
+    setState(() {
+      _desplazamientoSemanas = nuevo;
+      _seleccionado = indice >= 0 ? nuevaSemana[indice] : nuevaSemana.first;
+    });
+  }
+
+  void _volverAHoy(DateTime hoy) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      _desplazamientoSemanas = 0;
+      _seleccionado = hoy;
     });
   }
 
@@ -244,7 +279,24 @@ class _EstadoPantallaMiDia extends State<PantallaMiDia> {
   Widget _contenido(BuildContext context, DateTime ahora) {
     final hoy = DateTime(ahora.year, ahora.month, ahora.day);
     final esHoy = _seleccionado == hoy;
+    final semanaBase = DateTime(
+      hoy.year,
+      hoy.month,
+      hoy.day + _desplazamientoSemanas * 7,
+    );
+    final diasSemana = diasDeLaSemana(semanaBase);
     final eventos = appState.calendarEvents;
+    final diasConActividades = <DateTime>{
+      for (final d in diasSemana)
+        if (itemsDelDia(
+          dia: d,
+          ahora: ahora,
+          tareas: appState.tasks,
+          rutinas: appState.routines,
+          eventos: eventos,
+        ).isNotEmpty)
+          d,
+    };
     final itemsHoy = itemsDelDia(
       dia: hoy,
       ahora: ahora,
@@ -288,15 +340,68 @@ class _EstadoPantallaMiDia extends State<PantallaMiDia> {
                 ),
                 const SizedBox(height: 8),
                 _TiraSemanal(
-                  dias: diasDeLaSemana(hoy),
+                  dias: diasSemana,
                   hoy: hoy,
                   seleccionado: _seleccionado,
                   reduceMotion: appState.accessibilityReduceMotion,
+                  etiqueta: etiquetaSemana(diasSemana, hoy),
+                  diasConActividades: diasConActividades,
+                  puedeRetroceder:
+                      _desplazamientoSemanas > _minDesplazamientoSemanas,
+                  puedeAvanzar:
+                      _desplazamientoSemanas < _maxDesplazamientoSemanas,
+                  onSemanaAnterior: () => _cambiarSemana(hoy, -1),
+                  onSemanaSiguiente: () => _cambiarSemana(hoy, 1),
+                  onVolverAHoy: (!esHoy || _desplazamientoSemanas != 0)
+                      ? () => _volverAHoy(hoy)
+                      : null,
                   onElegir: (d) {
                     HapticFeedback.selectionClick();
                     setState(() => _seleccionado = d);
                   },
                 ),
+                if (!esHoy) ...[
+                  const SizedBox(height: 8),
+                  Container(
+                    key: const Key('mi_dia_banner_planificacion'),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: PaletaMiDia.of(context)
+                          .azulTexto
+                          .withValues(alpha: 0.10),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: PaletaMiDia.of(context)
+                            .azulTexto
+                            .withValues(alpha: 0.35),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.calendar_month_rounded,
+                          size: 20,
+                          color: PaletaMiDia.of(context).azulTexto,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Planificando ${nombreCompletoDia(_seleccionado)} de '
+                            '${monthNames[_seleccionado.month - 1]}',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: PaletaMiDia.of(context).texto,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 8),
                 if (esHoy && _listo != null)
                   _TarjetaListo(item: _listo!, onDeshacer: _deshacer)
@@ -345,7 +450,7 @@ class _EstadoPantallaMiDia extends State<PantallaMiDia> {
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
           sliver: SliverToBoxAdapter(
             child: BotonArmonioso(
-              texto: 'Agregar a mi día',
+              texto: esHoy ? 'Agregar a mi día' : 'Agregar para este día',
               icono: Icons.add_rounded,
               color: PaletaMiDia.of(context).azulTexto,
               variante: VarianteBoton.tonal,

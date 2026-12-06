@@ -10,6 +10,7 @@ import '../models/clima_model.dart';
 import '../services/actualizacion_service.dart';
 import '../services/firestore_service.dart';
 import '../services/location_weather_service.dart';
+import '../shared/widgets/boton_dictado_input.dart';
 import '../shared/widgets/boton_fisico_spring.dart';
 import '../shared/widgets/clima_icono.dart';
 import '../core/state.dart';

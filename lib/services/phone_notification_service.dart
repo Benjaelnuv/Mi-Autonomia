@@ -13,6 +13,7 @@ import '../core/state.dart';
 import '../core/theme.dart';
 import '../features/mi_dia/mi_dia_logica.dart' show rutinaAplicaEn;
 import '../models/clima_model.dart';
+import 'sonidos_notificacion.dart';
 
 class PhoneNotificationService {
   PhoneNotificationService._();
@@ -33,7 +34,8 @@ class PhoneNotificationService {
   static const etiquetaBeberAgua = '¡Sí, tomé agua! 💧';
 
   /// Canal propio para los avisos de agua (llevan el botón accionable).
-  static const canalAgua = 'hidratacion_v2';
+  static const canalAgua = 'hidratacion_v3';
+  static const _canalAguaConfirmacion = 'hidratacion_confirmacion_v1';
   static const canalProximaActividad = 'proxima_actividad_v1';
 
   /// Clave de SharedPreferences donde se guarda la fecha del aviso del ciclo
@@ -105,7 +107,10 @@ class PhoneNotificationService {
     return id;
   }
 
-  Future<bool> scheduleCalendarEvents(Iterable<EventoCalendario> events) async {
+  Future<bool> scheduleCalendarEvents(
+    Iterable<EventoCalendario> events, {
+    TipoSonidoNotificacion? sonido,
+  }) async {
     final timedEvents = events.where(
       (event) =>
           event.time != null && _eventDateTime(event).isAfter(DateTime.now()),
@@ -121,11 +126,13 @@ class PhoneNotificationService {
         final fecha = _eventDateTime(event);
         final horaTxt =
             '${fecha.hour.toString().padLeft(2, '0')}:${fecha.minute.toString().padLeft(2, '0')}';
+        final tono = sonido ?? inferirSonidoNotificacion(event.title);
         await _schedule(
           id: id,
           title: event.title,
           body: 'Es hora de tu actividad ($horaTxt).',
           scheduledDate: fecha,
+          sonido: tono,
         );
         // Aviso anticipado 15 minutos antes si falta suficiente tiempo.
         final antes = fecha.subtract(const Duration(minutes: 15));
@@ -135,6 +142,7 @@ class PhoneNotificationService {
             title: 'En 15 minutos: ${event.title}',
             body: 'Tu próxima actividad empieza a las $horaTxt.',
             scheduledDate: antes,
+            sonido: tono,
           );
         }
         event.notificationId = id;
@@ -150,10 +158,16 @@ class PhoneNotificationService {
     required String title,
     required TimeOfDay time,
     int? id,
+    TipoSonidoNotificacion? sonido,
   }) async {
     if (!isSupported) return null;
     try {
-      return await _scheduleDaily(title: title, time: time, id: id);
+      return await _scheduleDaily(
+        title: title,
+        time: time,
+        id: id,
+        sonido: sonido,
+      );
     } on Object catch (e) {
       debugPrint('No se pudo programar el recordatorio diario: $e');
       return null;
@@ -445,9 +459,9 @@ class PhoneNotificationService {
                   '($litros L) hoy. ¡Bien ahí!',
         notificationDetails: const NotificationDetails(
           android: AndroidNotificationDetails(
-            canalAgua,
-            'Hidratación',
-            channelDescription: 'Recordatorios para tomar agua.',
+            _canalAguaConfirmacion,
+            'Confirmación de hidratación',
+            channelDescription: 'Confirmaciones breves al registrar agua.',
             importance: Importance.defaultImportance,
             priority: Priority.defaultPriority,
             playSound: false,
@@ -522,6 +536,7 @@ class PhoneNotificationService {
     required String title,
     required TimeOfDay time,
     int? id,
+    TipoSonidoNotificacion? sonido,
   }) async {
     if (!await _ensurePermission()) return null;
 
@@ -543,6 +558,7 @@ class PhoneNotificationService {
       title: title,
       scheduledDate: scheduledDate,
       matchDateTimeComponents: DateTimeComponents.time,
+      sonido: sonido ?? inferirSonidoNotificacion(title),
     );
     return notificationId;
   }
@@ -605,6 +621,7 @@ class PhoneNotificationService {
     String? body,
     required DateTime scheduledDate,
     DateTimeComponents? matchDateTimeComponents,
+    TipoSonidoNotificacion sonido = TipoSonidoNotificacion.tarea,
   }) async {
     await _plugin.zonedSchedule(
       id: id,
@@ -613,13 +630,14 @@ class PhoneNotificationService {
       scheduledDate: scheduledDate is tz.TZDateTime
           ? scheduledDate
           : tz.TZDateTime.from(scheduledDate, tz.local),
-      notificationDetails: const NotificationDetails(
+      notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
-          'activity_reminders',
-          'Recordatorios',
-          channelDescription: 'Avisos de píldoras, tareas y eventos.',
+          sonido.channelId,
+          sonido.channelName,
+          channelDescription: sonido.channelDescription,
           importance: Importance.high,
           priority: Priority.high,
+          sound: RawResourceAndroidNotificationSound(sonido.recursoRaw),
         ),
       ),
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
@@ -646,6 +664,7 @@ class PhoneNotificationService {
           channelDescription: 'Recordatorios para tomar agua.',
           importance: Importance.high,
           priority: Priority.high,
+          sound: RawResourceAndroidNotificationSound('sonido_comida_agua'),
           actions: [
             AndroidNotificationAction(
               accionBeberAgua,

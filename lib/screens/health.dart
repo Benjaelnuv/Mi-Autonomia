@@ -12,6 +12,7 @@ import '../features/salud/tarjeta_remedios.dart';
 import '../services/pasos_service.dart';
 import '../services/voz/tts_service.dart';
 import '../shared/widgets/barra_agua_ondulante.dart';
+import '../shared/widgets/boton_dictado_input.dart';
 import '../shared/widgets/celebracion_logro.dart';
 import 'cycle.dart';
 import '../shared/base/base.dart';

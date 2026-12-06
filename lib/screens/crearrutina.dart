@@ -5,6 +5,7 @@ import '../features/validaciones.dart';
 import '../core/mixins.dart';
 import '../services/phone_notification_service.dart';
 import '../shared/base/base.dart';
+import '../shared/widgets/boton_dictado_input.dart';
 import '../shared/widgets/celebracion_logro.dart';
 import '../shared/widgets/selector_horario_turno.dart';
 import '../core/state.dart';
@@ -578,10 +579,11 @@ class _EstadoEditorRutina extends State<_EditorRutina>
           controller: _title,
           maxLength: 35,
           style: const TextStyle(fontSize: 21),
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             labelText: 'Nombre de la rutina',
             hintText: 'Ejemplo: Prepararme para salir',
-            prefixIcon: Icon(Icons.edit),
+            prefixIcon: const Icon(Icons.edit),
+            suffixIcon: BotonDictadoInput(controller: _title),
           ),
         ),
         const SizedBox(height: 8),
@@ -671,10 +673,19 @@ class _EstadoEditorRutina extends State<_EditorRutina>
             hintText: 'Ejemplo: Cepillarme los dientes',
             counterText: '',
             prefixIcon: const Icon(Icons.format_list_bulleted),
-            suffixIcon: IconButton(
-              icon: const Icon(Icons.add_circle, color: kGreen, size: 30),
-              onPressed: _addTask,
-              tooltip: 'Agregar este paso',
+            suffixIcon: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                BotonDictadoInput(
+                  controller: _taskController,
+                  compacto: true,
+                ),
+                IconButton(
+                  icon: const Icon(Icons.add_circle, color: kGreen, size: 30),
+                  onPressed: _addTask,
+                  tooltip: 'Agregar este paso',
+                ),
+              ],
             ),
           ),
           onSubmitted: (_) => _addTask(),

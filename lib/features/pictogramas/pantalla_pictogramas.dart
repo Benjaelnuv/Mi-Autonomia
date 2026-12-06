@@ -9,6 +9,7 @@ import '../../services/storage_service.dart';
 import '../logros/servicio_logros.dart';
 import '../mi_dia/adaptivo.dart';
 import '../../shared/base/base.dart';
+import '../../shared/widgets/boton_dictado_input.dart';
 import '../../shared/widgets/boton_fisico_spring.dart';
 import 'catalogo_pictogramas.dart';
 import 'datos_opciones.dart';

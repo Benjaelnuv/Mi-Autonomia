@@ -6,6 +6,7 @@ import '../core/theme.dart';
 import '../core/widgets.dart';
 import '../features/mi_dia/adaptivo.dart';
 import '../shared/base/base.dart';
+import '../shared/widgets/boton_dictado_input.dart';
 
 /// Registro inicial: nombre de usuario y sexo biológico.
 /// El sexo biológico se usa para mostrar u ocultar el módulo "Mi regla".
@@ -125,6 +126,10 @@ class _EstadoPantallaRegistro extends State<PantallaRegistro>
                 decoration: InputDecoration(
                   hintText: 'Mi nombre de usuario',
                   prefixIcon: const Icon(Icons.person, size: 28),
+                  suffixIcon: BotonDictadoInput(
+                    controller: _name,
+                    onDictado: (_) => setState(() => _nameError = false),
+                  ),
                   filled: true,
                   fillColor: surfaceColor(context),
                   errorText: _nameError ? 'Escribe tu nombre 😊' : null,

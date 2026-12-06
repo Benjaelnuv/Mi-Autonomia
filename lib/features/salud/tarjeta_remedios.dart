@@ -6,9 +6,11 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../core/theme.dart';
 import '../../services/phone_notification_service.dart';
+import '../../services/sonidos_notificacion.dart';
 import '../../services/storage_service.dart';
 import '../../services/voz/tts_service.dart';
 import '../../shared/base/base.dart';
+import '../../shared/widgets/boton_dictado_input.dart';
 import '../../shared/widgets/selector_horario_turno.dart';
 import 'remedios_model.dart';
 
@@ -471,6 +473,7 @@ class _EstadoHojaAgregarRemedio extends State<_HojaAgregarRemedio> {
       notifId = await PhoneNotificationService.instance.scheduleDailyReminder(
         title: 'Hora de tu remedio: $nombre',
         time: _hora,
+        sonido: TipoSonidoNotificacion.remedios,
       );
     }
     if (!mounted) return;
@@ -520,6 +523,14 @@ class _EstadoHojaAgregarRemedio extends State<_HojaAgregarRemedio> {
                 fontWeight: FontWeight.w800,
               ),
               prefixIcon: const Icon(Icons.medication_rounded),
+              suffixIcon: BotonDictadoInput(
+                controller: _nombreCtrl,
+                onDictado: (_) {
+                  if (_errorNombre != null) {
+                    setState(() => _errorNombre = null);
+                  }
+                },
+              ),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
               ),

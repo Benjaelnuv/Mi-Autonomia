@@ -6,34 +6,103 @@ class _TiraSemanal extends StatelessWidget {
     required this.hoy,
     required this.seleccionado,
     required this.reduceMotion,
+    required this.etiqueta,
+    required this.diasConActividades,
+    required this.puedeRetroceder,
+    required this.puedeAvanzar,
+    required this.onSemanaAnterior,
+    required this.onSemanaSiguiente,
     required this.onElegir,
+    this.onVolverAHoy,
   });
 
   final List<DateTime> dias;
   final DateTime hoy;
   final DateTime seleccionado;
   final bool reduceMotion;
+  final String etiqueta;
+  final Set<DateTime> diasConActividades;
+  final bool puedeRetroceder;
+  final bool puedeAvanzar;
+  final VoidCallback? onSemanaAnterior;
+  final VoidCallback? onSemanaSiguiente;
   final ValueChanged<DateTime> onElegir;
+  final VoidCallback? onVolverAHoy;
 
   @override
   Widget build(BuildContext context) {
     final p = PaletaMiDia.of(context);
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final d in dias)
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 2),
-              child: _CeldaDia(
-                dia: d,
-                esHoy: d == hoy,
-                elegido: d == seleccionado,
-                paleta: p,
-                reduceMotion: reduceMotion,
-                onTap: () => onElegir(d),
+        Row(
+          children: [
+            IconButton(
+              key: const Key('mi_dia_semana_anterior'),
+              tooltip: 'Semana anterior',
+              onPressed: puedeRetroceder ? onSemanaAnterior : null,
+              icon: const Icon(Icons.chevron_left_rounded),
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            ),
+            Expanded(
+              child: Text(
+                etiqueta,
+                key: const Key('mi_dia_etiqueta_semana'),
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: p.texto,
+                ),
               ),
             ),
+            IconButton(
+              key: const Key('mi_dia_semana_siguiente'),
+              tooltip: 'Semana siguiente',
+              onPressed: puedeAvanzar ? onSemanaSiguiente : null,
+              icon: const Icon(Icons.chevron_right_rounded),
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            ),
+          ],
+        ),
+        if (onVolverAHoy != null) ...[
+          Center(
+            child: ActionChip(
+              key: const Key('mi_dia_volver_hoy'),
+              avatar: Icon(Icons.today_rounded, size: 18, color: p.azulTexto),
+              label: Text(
+                'Volver a hoy',
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  color: p.azulTexto,
+                ),
+              ),
+              onPressed: onVolverAHoy,
+            ),
           ),
+          const SizedBox(height: 6),
+        ],
+        Row(
+          children: [
+            for (final d in dias)
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                  child: _CeldaDia(
+                    dia: d,
+                    esHoy: d == hoy,
+                    elegido: d == seleccionado,
+                    tieneActividades: diasConActividades.contains(d),
+                    paleta: p,
+                    reduceMotion: reduceMotion,
+                    onTap: () => onElegir(d),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ],
     );
   }
@@ -44,6 +113,7 @@ class _CeldaDia extends StatelessWidget {
     required this.dia,
     required this.esHoy,
     required this.elegido,
+    required this.tieneActividades,
     required this.paleta,
     required this.reduceMotion,
     required this.onTap,
@@ -52,6 +122,7 @@ class _CeldaDia extends StatelessWidget {
   final DateTime dia;
   final bool esHoy;
   final bool elegido;
+  final bool tieneActividades;
   final PaletaMiDia paleta;
   final bool reduceMotion;
   final VoidCallback onTap;
@@ -62,7 +133,9 @@ class _CeldaDia extends StatelessWidget {
     return Semantics(
       button: true,
       selected: elegido,
-      label: '${nombreCompletoDia(dia)}${esHoy ? ', hoy' : ''}',
+      label:
+          '${nombreCompletoDia(dia)}${esHoy ? ', hoy' : ''}'
+          '${tieneActividades ? ', con actividades' : ''}',
       excludeSemantics: true,
       child: Material(
         color: elegido ? kBlue : Colors.transparent,
@@ -100,6 +173,17 @@ class _CeldaDia extends StatelessWidget {
                         fontSize: 20,
                         fontWeight: FontWeight.w900,
                         color: colorTexto,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Container(
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: tieneActividades
+                            ? (elegido ? Colors.white : paleta.azulTexto)
+                            : Colors.transparent,
                       ),
                     ),
                   ],

@@ -2,4 +2,4 @@
 <!-- Evita que R8 elimine la melodía del despertador: el plugin de
      notificaciones la busca por nombre ("alarma_suave") en tiempo de ejecución. -->
 <resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@raw/alarma_suave,@drawable/ic_assistant_notification" />
+    tools:keep="@raw/alarma_suave,@raw/sonido_remedios,@raw/sonido_comida_agua,@raw/sonido_trabajo_taller,@raw/sonido_descanso,@raw/sonido_tarea,@drawable/ic_assistant_notification" />

@@ -45,14 +45,11 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <Space
-            android:layout_width="6dp"
-            android:layout_height="match_parent" />
-
         <LinearLayout
             android:id="@+id/picto_btn_ayuda"
             android:layout_width="0dp"
             android:layout_height="match_parent"
+            android:layout_marginStart="6dp"
             android:layout_weight="1"
             android:background="@drawable/picto_boton_rojo"
             android:contentDescription="Decir en voz alta: Necesito ayuda"
@@ -82,13 +79,10 @@
         </LinearLayout>
     </LinearLayout>
 
-    <Space
-        android:layout_width="match_parent"
-        android:layout_height="6dp" />
-
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
+        android:layout_marginTop="6dp"
         android:layout_weight="1"
         android:orientation="horizontal">
 
@@ -124,14 +118,11 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <Space
-            android:layout_width="6dp"
-            android:layout_height="match_parent" />
-
         <LinearLayout
             android:id="@+id/picto_btn_casa"
             android:layout_width="0dp"
             android:layout_height="match_parent"
+            android:layout_marginStart="6dp"
             android:layout_weight="1"
             android:background="@drawable/picto_boton_verde"
             android:contentDescription="Decir en voz alta: Quiero ir a casa"

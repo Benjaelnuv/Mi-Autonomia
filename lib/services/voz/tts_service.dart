@@ -53,7 +53,7 @@ class TtsService {
   static const List<String> _idiomas = ['es-CL', 'es-419', 'es-US', 'es-ES', 'es'];
 
   /// Tono ligeramente más cálido que el 1.0 plano por defecto, sin sonar agudo.
-  static const double _tonoHumano = 1.02;
+  static const double _tonoHumano = 1.0;
 
   /// Ventana corta para evitar repetir la misma frase en toques accidentales.
   static const Duration _ventanaAntispam = Duration(milliseconds: 220);
@@ -95,8 +95,12 @@ class TtsService {
           lower.contains('natural') ||
           lower.contains('enhanced') ||
           lower.contains('premium') ||
+          lower.contains('journey') ||
+          lower.contains('chirp') ||
+          lower.contains('hd') ||
+          lower.contains('online') ||
           lower.contains('siri') ||
-          RegExp(r'es-[a-z]{2}-x-(sfb|esd|esc|esf|esg|sfg|eea|eed|eef)').hasMatch(lower);
+          RegExp(r'es-[a-z]{2}-x-(sfb|esd|esc|esf|esg|sfg|eea|eed|eef|esb|sfa|esl)').hasMatch(lower);
 
       final esAntigua =
           lower.contains('compact') ||

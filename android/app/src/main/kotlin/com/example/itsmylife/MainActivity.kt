@@ -7,6 +7,8 @@ import android.content.ClipData
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.AudioAttributes
+import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -15,6 +17,7 @@ import android.os.Looper
 import android.provider.ContactsContract
 import android.provider.Settings
 import android.view.Display
+import android.widget.RemoteViews
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
@@ -43,13 +46,23 @@ class MainActivity : FlutterFragmentActivity() {
         private const val CANAL_CONTACTOS = "itsmylife/contactos"
         private const val CANAL_ACTUALIZACION = "itsmylife/actualizacion"
         private const val CANAL_ACTUALIZACION_PROGRESO = "itsmylife/actualizacion_progreso"
+        private const val CANAL_SONIDOS = "itsmylife/sonidos"
         private const val CODIGO_PERMISO_LLAMADA = 4201
         private const val CODIGO_ELEGIR_CONTACTO = 4202
         private const val TOPE_ALTA_FRECUENCIA_HZ = 120.5f
+        private val SONIDOS_PERMITIDOS = setOf(
+            "sonido_remedios",
+            "sonido_comida_agua",
+            "sonido_trabajo_taller",
+            "sonido_descanso",
+            "sonido_tarea",
+            "alarma_suave",
+        )
     }
 
     private var preferirAltaFrecuencia: Boolean = true
     private var resultadoContactoPendiente: MethodChannel.Result? = null
+    private var previewPlayer: MediaPlayer? = null
     private val mainHandler = Handler(Looper.getMainLooper())
     @Volatile
     private var progresoSink: EventChannel.EventSink? = null
@@ -165,6 +178,21 @@ class MainActivity : FlutterFragmentActivity() {
                     progresoSink = null
                 }
             })
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CANAL_SONIDOS)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "reproducirPreview" -> {
+                        val recurso = call.argument<String>("recurso") ?: ""
+                        result.success(reproducirSonidoPreview(recurso))
+                    }
+                    "detenerPreview" -> {
+                        detenerSonidoPreview()
+                        result.success(true)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CANAL_ACTUALIZACION)
             .setMethodCallHandler { call, result ->
@@ -568,9 +596,69 @@ class MainActivity : FlutterFragmentActivity() {
             val manager = AppWidgetManager.getInstance(this)
             if (!manager.isRequestPinAppWidgetSupported) return false
             val provider = ComponentName(this, PictogramasWidgetProvider::class.java)
-            manager.requestPinAppWidget(provider, null, null)
+            val preview = RemoteViews(packageName, R.layout.pictogramas_widget)
+            val extras = Bundle().apply {
+                putParcelable(AppWidgetManager.EXTRA_APPWIDGET_PREVIEW, preview)
+            }
+            manager.requestPinAppWidget(provider, extras, null)
         } catch (_: Throwable) {
             false
+        }
+    }
+
+    override fun onDestroy() {
+        detenerSonidoPreview()
+        super.onDestroy()
+    }
+
+    private fun reproducirSonidoPreview(recurso: String): Boolean {
+        if (!SONIDOS_PERMITIDOS.contains(recurso)) return false
+        return try {
+            detenerSonidoPreview()
+            val resId = resources.getIdentifier(recurso, "raw", packageName)
+            if (resId == 0) return false
+            val afd = resources.openRawResourceFd(resId) ?: return false
+            val player = MediaPlayer().apply {
+                setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build()
+                )
+                setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+                afd.close()
+                setOnCompletionListener {
+                    try {
+                        it.release()
+                    } catch (_: Throwable) {
+                    }
+                    if (previewPlayer === it) {
+                        previewPlayer = null
+                    }
+                }
+                prepare()
+                start()
+            }
+            previewPlayer = player
+            true
+        } catch (_: Throwable) {
+            detenerSonidoPreview()
+            false
+        }
+    }
+
+    private fun detenerSonidoPreview() {
+        val player = previewPlayer ?: return
+        previewPlayer = null
+        try {
+            if (player.isPlaying) {
+                player.stop()
+            }
+        } catch (_: Throwable) {
+        }
+        try {
+            player.release()
+        } catch (_: Throwable) {
         }
     }
 
