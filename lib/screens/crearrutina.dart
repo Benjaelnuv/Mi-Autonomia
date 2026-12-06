@@ -626,59 +626,27 @@ class _EstadoEditorRutina extends State<_EditorRutina>
         ],
         if (_type == TipoRutina.diaEspecial) ...[
           const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: _pickDate,
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size.fromHeight(54),
-                backgroundColor: kBlue.withValues(alpha: 0.08),
-                foregroundColor: contentColor(context),
-                side: const BorderSide(color: kBlue, width: 2),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-              ),
-              icon: const Icon(Icons.event, color: kBlue, size: 26),
-              label: NoSplitText(
-                _specialDate == null
-                    ? 'Elegir fecha (tocar aquí)'
-                    : 'Fecha: ${_dateLabel(_specialDate!)}',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  color: contentColor(context),
-                ),
-              ),
-            ),
+          BotonArmonioso(
+            texto: _specialDate == null
+                ? 'Elegir fecha (tocar aquí)'
+                : 'Fecha: ${_dateLabel(_specialDate!)}',
+            icono: Icons.event,
+            color: kBlue,
+            variante: VarianteBoton.tonal,
+            compacto: true,
+            alTocar: _pickDate,
           ),
         ],
         const SizedBox(height: 12),
-        SizedBox(
-          width: double.infinity,
-          child: OutlinedButton.icon(
-            onPressed: _pickTime,
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size.fromHeight(54),
-              backgroundColor: kBlue.withValues(alpha: 0.08),
-              foregroundColor: contentColor(context),
-              side: const BorderSide(color: kBlue, width: 2),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-            ),
-            icon: const Icon(Icons.access_time_rounded, color: kBlue, size: 26),
-            label: NoSplitText(
-              _time == null
-                  ? 'Horario flexible (tocar para elegir hora)'
-                  : 'Hora general: ${_time!.format(context)}',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                color: contentColor(context),
-              ),
-            ),
-          ),
+        BotonArmonioso(
+          texto: _time == null
+              ? 'Horario flexible (tocar para elegir hora)'
+              : 'Hora general: ${_time!.format(context)}',
+          icono: Icons.access_time_rounded,
+          color: kBlue,
+          variante: VarianteBoton.tonal,
+          compacto: true,
+          alTocar: _pickTime,
         ),
         if (_time != null)
           Align(
@@ -715,14 +683,16 @@ class _EstadoEditorRutina extends State<_EditorRutina>
         Row(
           children: [
             Flexible(
-              child: OutlinedButton.icon(
-                onPressed: _pickStepTime,
-                icon: const Icon(Icons.schedule, size: 20),
-                label: NoSplitText(
-                  _newStepTime == null
-                      ? 'Hora opcional'
-                      : _newStepTime!.format(context),
-                ),
+              child: BotonArmonioso(
+                texto: _newStepTime == null
+                    ? 'Hora opcional'
+                    : _newStepTime!.format(context),
+                icono: Icons.schedule,
+                color: AppTokens.azul,
+                variante: VarianteBoton.contorno,
+                expandir: false,
+                compacto: true,
+                alTocar: _pickStepTime,
               ),
             ),
             if (_newStepTime != null)

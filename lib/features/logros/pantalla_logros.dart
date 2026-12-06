@@ -4,7 +4,7 @@ import '../../services/voz/tts_service.dart';
 import '../../core/state.dart';
 import '../../core/theme.dart';
 import '../../screens/health.dart';
-import '../../shared/base/no_split_text.dart';
+import '../../shared/base/base.dart';
 import '../mi_dia/adaptivo.dart';
 import 'datos_logros.dart';
 import 'logica_logros.dart';
@@ -131,23 +131,12 @@ class _EstadoPantallaLogros extends State<PantallaLogros> {
                     ),
                   ),
                   const SizedBox(height: 10),
-                  FilledButton.icon(
-                    onPressed: _irARegistrarAgua,
-                    icon: const Icon(Icons.local_drink_rounded, size: 28),
-                    label: const NoSplitText(
-                      'Registrar agua',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFF1D4ED8),
-                      minimumSize: Size(
-                        double.infinity,
-                        altoMinimoTactil(context, principal: true),
-                      ),
-                    ),
+                  BotonArmonioso(
+                    texto: 'Registrar agua',
+                    icono: Icons.local_drink_rounded,
+                    color: const Color(0xFF1D4ED8),
+                    variante: VarianteBoton.primario,
+                    alTocar: _irARegistrarAgua,
                   ),
                   const SizedBox(height: 16),
                 ],
@@ -282,16 +271,14 @@ class _EncabezadoLiga extends StatelessWidget {
               const SizedBox(height: 8),
               NoSplitText(texto, style: TextStyle(fontSize: 16, color: color)),
               const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: onEscuchar,
-                icon: const Icon(Icons.volume_up_rounded, size: 26),
-                label: const NoSplitText(
-                  'Escuchar',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-                ),
-                style: OutlinedButton.styleFrom(
-                  minimumSize: Size(0, altoMinimoTactil(context)),
-                ),
+              BotonArmonioso(
+                texto: 'Escuchar',
+                icono: Icons.volume_up_rounded,
+                color: AppTokens.azul,
+                variante: VarianteBoton.tonal,
+                expandir: false,
+                compacto: true,
+                alTocar: onEscuchar,
               ),
             ],
           ),
@@ -468,16 +455,14 @@ class _DetalleLogro extends StatelessWidget {
         Text(textoProgreso(logro, valor),
             style: TextStyle(fontSize: 16, color: color)),
         const SizedBox(height: 12),
-        OutlinedButton.icon(
-          onPressed: () => onEscuchar(lectura),
-          icon: const Icon(Icons.volume_up_rounded, size: 26),
-          label: const Text(
-            'Escuchar',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-          ),
-          style: OutlinedButton.styleFrom(
-            minimumSize: Size(0, altoMinimoTactil(context)),
-          ),
+        BotonArmonioso(
+          texto: 'Escuchar',
+          icono: Icons.volume_up_rounded,
+          color: AppTokens.azul,
+          variante: VarianteBoton.tonal,
+          expandir: false,
+          compacto: true,
+          alTocar: () => onEscuchar(lectura),
         ),
       ],
     );

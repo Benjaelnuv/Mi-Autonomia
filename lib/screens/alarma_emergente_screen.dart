@@ -267,80 +267,22 @@ class _EstadoAlarmaEmergente extends State<AlarmaEmergenteScreen>
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          BotonFisicoSpring(
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(minHeight: 68),
-                              child: FilledButton.icon(
-                                onPressed: _comenzar,
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: kGreen,
-                                  foregroundColor: Colors.white,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 16,
-                                    vertical: 12,
-                                  ),
-                                  textStyle: const TextStyle(
-                                    fontSize: 22,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(22),
-                                    side: altoContraste
-                                        ? const BorderSide(
-                                            color: Colors.white,
-                                            width: 2,
-                                          )
-                                        : BorderSide.none,
-                                  ),
-                                ),
-                                icon: const Icon(
-                                  Icons.play_circle_fill_rounded,
-                                  size: 34,
-                                ),
-                                label: const NoSplitText(
-                                  '¡Comenzar mi rutina!',
-                                  textAlign: TextAlign.center,
-                                ),
-                              ),
-                            ),
+                          BotonArmonioso(
+                            texto: '¡Comenzar mi rutina!',
+                            icono: Icons.play_circle_fill_rounded,
+                            color: kGreen,
+                            variante: VarianteBoton.primario,
+                            alTocar: _comenzar,
                           ),
                           const SizedBox(height: 14),
-                          BotonFisicoSpring(
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(minHeight: 56),
-                              child: FilledButton.icon(
-                                onPressed: _posponer,
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: kYellow,
-                                  foregroundColor: kInk,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 16,
-                                    vertical: 12,
-                                  ),
-                                  textStyle: const TextStyle(
-                                    fontSize: 19,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(20),
-                                    side: altoContraste
-                                        ? const BorderSide(
-                                            color: Colors.white,
-                                            width: 2,
-                                          )
-                                        : BorderSide.none,
-                                  ),
-                                ),
-                                icon: const Icon(
-                                  Icons.snooze_rounded,
-                                  size: 28,
-                                ),
-                                label: const NoSplitText(
-                                  'Recordar en 10 minutos',
-                                  textAlign: TextAlign.center,
-                                ),
-                              ),
-                            ),
+                          BotonArmonioso(
+                            texto: 'Recordar en 10 minutos',
+                            icono: Icons.snooze_rounded,
+                            color: kYellow,
+                            colorTexto: kInk,
+                            variante: VarianteBoton.primario,
+                            compacto: true,
+                            alTocar: _posponer,
                           ),
                         ],
                       ),

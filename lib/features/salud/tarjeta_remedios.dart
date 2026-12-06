@@ -10,7 +10,6 @@ import '../../services/storage_service.dart';
 import '../../services/voz/tts_service.dart';
 import '../../shared/base/base.dart';
 import '../../shared/widgets/selector_horario_turno.dart';
-import '../mi_dia/adaptivo.dart';
 import 'remedios_model.dart';
 
 /// Sección "Mis remedios" dentro de Mi salud:
@@ -124,9 +123,13 @@ class _EstadoSeccionRemedios extends State<SeccionRemedios> {
                 ),
               ),
               const SizedBox(height: 12),
-              FilledButton(
-                onPressed: () => Navigator.of(ctx).pop(),
-                child: const Text('Cerrar'),
+              BotonArmonioso(
+                texto: 'Cerrar',
+                icono: Icons.close_rounded,
+                color: AppTokens.azul,
+                variante: VarianteBoton.primario,
+                compacto: true,
+                alTocar: () => Navigator.of(ctx).pop(),
               ),
             ],
           ),
@@ -193,22 +196,13 @@ class _EstadoSeccionRemedios extends State<SeccionRemedios> {
                   ],
                 ),
                 const SizedBox(height: 12),
-                FilledButton.icon(
+                BotonArmonioso(
                   key: const Key('remedios_agregar_btn'),
-                  onPressed: _agregar,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: kBlue,
-                    foregroundColor: Colors.white,
-                    minimumSize: Size(
-                      double.infinity,
-                      altoMinimoTactil(context),
-                    ),
-                  ),
-                  icon: const Icon(Icons.add_rounded, size: 26),
-                  label: const NoSplitText(
-                    'Agregar remedio',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-                  ),
+                  texto: 'Agregar remedio',
+                  icono: Icons.add_rounded,
+                  color: kBlue,
+                  variante: VarianteBoton.primario,
+                  alTocar: _agregar,
                 ),
               ],
             ),
@@ -385,38 +379,21 @@ class _TarjetaRemedio extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             if (tomado)
-              OutlinedButton.icon(
-                onPressed: onAlternarToma,
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: kGreen,
-                  side: const BorderSide(color: kGreen, width: 2),
-                  minimumSize: Size(
-                    double.infinity,
-                    altoMinimoTactil(context),
-                  ),
-                ),
-                icon: const Icon(Icons.check_circle_rounded, size: 26),
-                label: const NoSplitText(
-                  'Tomado hoy ✓ (tocar para desmarcar)',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-                ),
+              BotonArmonioso(
+                texto: 'Tomado hoy ✓ (tocar para desmarcar)',
+                icono: Icons.check_circle_rounded,
+                color: kGreen,
+                variante: VarianteBoton.tonal,
+                compacto: true,
+                alTocar: onAlternarToma,
               )
             else
-              FilledButton.icon(
-                onPressed: onAlternarToma,
-                style: FilledButton.styleFrom(
-                  backgroundColor: kGreen,
-                  foregroundColor: Colors.white,
-                  minimumSize: Size(
-                    double.infinity,
-                    altoMinimoTactil(context),
-                  ),
-                ),
-                icon: const Icon(Icons.check_circle_outline_rounded, size: 26),
-                label: const NoSplitText(
-                  'Ya lo tomé hoy',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
-                ),
+              BotonArmonioso(
+                texto: 'Ya lo tomé hoy',
+                icono: Icons.check_circle_outline_rounded,
+                color: kGreen,
+                variante: VarianteBoton.primario,
+                alTocar: onAlternarToma,
               ),
           ],
         ),
@@ -549,16 +526,13 @@ class _EstadoHojaAgregarRemedio extends State<_HojaAgregarRemedio> {
             ),
           ),
           const SizedBox(height: 12),
-          OutlinedButton.icon(
-            onPressed: _elegirHora,
-            style: OutlinedButton.styleFrom(
-              minimumSize: Size(double.infinity, altoMinimoTactil(context)),
-            ),
-            icon: const Icon(Icons.access_time_rounded, size: 24),
-            label: NoSplitText(
-              'Hora diaria: $horaTexto (tocar para cambiar)',
-              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
-            ),
+          BotonArmonioso(
+            texto: 'Hora diaria: $horaTexto (tocar para cambiar)',
+            icono: Icons.access_time_rounded,
+            color: AppTokens.azul,
+            variante: VarianteBoton.tonal,
+            compacto: true,
+            alTocar: _elegirHora,
           ),
           const SizedBox(height: 12),
           const NoSplitText(
@@ -581,32 +555,34 @@ class _EstadoHojaAgregarRemedio extends State<_HojaAgregarRemedio> {
             spacing: 8,
             runSpacing: 8,
             children: [
-              OutlinedButton.icon(
-                onPressed: () => _tomarFoto(ImageSource.camera),
-                icon: const Icon(Icons.photo_camera_rounded),
-                label: const Text('Tomar foto'),
+              BotonArmonioso(
+                texto: 'Tomar foto',
+                icono: Icons.photo_camera_rounded,
+                color: AppTokens.azul,
+                variante: VarianteBoton.tonal,
+                expandir: false,
+                compacto: true,
+                alTocar: () => _tomarFoto(ImageSource.camera),
               ),
-              OutlinedButton.icon(
-                onPressed: () => _tomarFoto(ImageSource.gallery),
-                icon: const Icon(Icons.photo_library_rounded),
-                label: const Text('Elegir foto'),
+              BotonArmonioso(
+                texto: 'Elegir foto',
+                icono: Icons.photo_library_rounded,
+                color: AppTokens.azul,
+                variante: VarianteBoton.contorno,
+                expandir: false,
+                compacto: true,
+                alTocar: () => _tomarFoto(ImageSource.gallery),
               ),
             ],
           ),
           const SizedBox(height: 16),
-          FilledButton.icon(
+          BotonArmonioso(
             key: const Key('remedio_guardar_btn'),
-            onPressed: _guardando ? null : _guardar,
-            style: FilledButton.styleFrom(
-              backgroundColor: kGreen,
-              foregroundColor: Colors.white,
-              minimumSize: Size(double.infinity, altoMinimoTactil(context)),
-            ),
-            icon: const Icon(Icons.check_rounded, size: 26),
-            label: const NoSplitText(
-              'Guardar remedio',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
-            ),
+            texto: 'Guardar remedio',
+            icono: Icons.check_rounded,
+            color: kGreen,
+            variante: VarianteBoton.primario,
+            alTocar: _guardando ? null : _guardar,
           ),
         ],
       ),

@@ -18,6 +18,9 @@ import android.view.Display
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import androidx.core.content.pm.ShortcutInfoCompat
+import androidx.core.content.pm.ShortcutManagerCompat
+import androidx.core.graphics.drawable.IconCompat
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
@@ -35,6 +38,7 @@ class MainActivity : FlutterFragmentActivity() {
 
     companion object {
         private const val CANAL_SOS = "itsmylife/sos"
+        private const val CANAL_ACCESOS = "itsmylife/accesos"
         private const val CANAL_DISPLAY = "itsmylife/display"
         private const val CANAL_CONTACTOS = "itsmylife/contactos"
         private const val CANAL_ACTUALIZACION = "itsmylife/actualizacion"
@@ -94,6 +98,19 @@ class MainActivity : FlutterFragmentActivity() {
                             )
                         }
                         result.success(concedido)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CANAL_ACCESOS)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "fijarAccesoPictogramas" -> {
+                        result.success(solicitarFijarAccesoPictogramas())
+                    }
+                    "fijarWidgetPictogramas" -> {
+                        result.success(solicitarFijarWidgetPictogramas())
                     }
                     else -> result.notImplemented()
                 }
@@ -521,6 +538,39 @@ class MainActivity : FlutterFragmentActivity() {
         if (requestCode == CODIGO_PERMISO_LLAMADA) {
             // El botón rojo del widget cambia de "abrir marcador" a "llamar".
             refrescarWidgetSos()
+        }
+    }
+
+    private fun solicitarFijarAccesoPictogramas(): Boolean {
+        return try {
+            if (!ShortcutManagerCompat.isRequestPinShortcutSupported(this)) {
+                return false
+            }
+            val lanzamiento = Intent(this, MainActivity::class.java).apply {
+                action = "es.antonborri.home_widget.action.LAUNCH"
+                data = Uri.parse("itsmylife://pictogramas")
+            }
+            val acceso = ShortcutInfoCompat.Builder(this, "acceso_fijo_pictogramas")
+                .setShortLabel(getString(R.string.acceso_pictogramas_corto))
+                .setLongLabel(getString(R.string.acceso_pictogramas_largo))
+                .setIcon(IconCompat.createWithResource(this, R.mipmap.ic_launcher))
+                .setIntent(lanzamiento)
+                .build()
+            ShortcutManagerCompat.requestPinShortcut(this, acceso, null)
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    private fun solicitarFijarWidgetPictogramas(): Boolean {
+        return try {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
+            val manager = AppWidgetManager.getInstance(this)
+            if (!manager.isRequestPinAppWidgetSupported) return false
+            val provider = ComponentName(this, PictogramasWidgetProvider::class.java)
+            manager.requestPinAppWidget(provider, null, null)
+        } catch (_: Throwable) {
+            false
         }
     }
 

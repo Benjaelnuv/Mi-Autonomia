@@ -52,6 +52,9 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
@@ -102,6 +105,20 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/sos_widget_info" />
+        </receiver>
+
+        <!-- Widget Pictogramas 2×2: comunicación rápida sin abrir la app
+             (Pictogramas, Ayuda, Agua y Casa, sin PIN). -->
+        <receiver
+            android:name=".PictogramasWidgetProvider"
+            android:exported="true"
+            android:label="Pictogramas Mi Autonomía">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/pictogramas_widget_info" />
         </receiver>
 
         <!-- FileProvider dedicado para instalar el APK descargado sin salir a Chrome. -->

@@ -555,12 +555,15 @@ class _EstadoAjustesVoz extends State<_AjustesVoz> {
               ),
             ],
             const SizedBox(height: 10),
-            OutlinedButton.icon(
-              onPressed: () => TtsService.instancia.hablar(
+            BotonArmonioso(
+              texto: 'Probar la voz',
+              icono: Icons.volume_up_rounded,
+              color: AppTokens.azul,
+              variante: VarianteBoton.tonal,
+              compacto: true,
+              alTocar: () => TtsService.instancia.hablar(
                 'Hola, así suena mi voz al $porcentaje por ciento. Puedo leerte tus tareas, el clima y tus rutas.',
               ),
-              icon: const Icon(Icons.volume_up_rounded),
-              label: const NoSplitText('Probar la voz'),
             ),
           ],
         ),
@@ -937,21 +940,16 @@ class _EstadoTarjetaActualizacion extends State<_TarjetaActualizacion> {
                   ),
                   const SizedBox(height: 8),
                 ],
-                OutlinedButton.icon(
+                BotonArmonioso(
                   key: const Key('ajustes_buscar_actualizacion'),
-                  onPressed: _revisando ? null : _buscar,
-                  icon: _revisando
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.system_update_rounded),
-                  label: NoSplitText(
-                    _revisando
-                        ? 'Buscando actualización...'
-                        : 'Buscar actualizaciones',
-                  ),
+                  texto: _revisando
+                      ? 'Buscando actualización...'
+                      : 'Buscar actualizaciones',
+                  icono: Icons.system_update_rounded,
+                  color: AppTokens.azul,
+                  variante: VarianteBoton.tonal,
+                  compacto: true,
+                  alTocar: _revisando ? null : _buscar,
                 ),
               ],
             ),

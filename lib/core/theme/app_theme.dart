@@ -31,6 +31,17 @@ abstract final class AppTheme {
       color: oscuro ? Colors.white : Colors.black,
       width: 2,
     );
+    final formaBoton = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(AppTokens.radioBoton),
+      side: altoContraste
+          ? borde
+          : BorderSide(
+              color: oscuro
+                  ? const Color(0xFF334155)
+                  : const Color(0xFFCBD5E1),
+              width: 1.5,
+            ),
+    );
     final forma = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(AppTokens.radio),
       side: altoContraste
@@ -106,7 +117,8 @@ abstract final class AppTheme {
           minimumSize: tamanoBoton,
           padding: relleno,
           textStyle: letraBoton,
-          shape: forma,
+          elevation: altoContraste ? 0 : 1.5,
+          shape: formaBoton,
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
@@ -114,7 +126,8 @@ abstract final class AppTheme {
           minimumSize: tamanoBoton,
           padding: relleno,
           textStyle: letraBoton,
-          shape: forma,
+          elevation: altoContraste ? 0 : 1.5,
+          shape: formaBoton,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -124,7 +137,7 @@ abstract final class AppTheme {
           textStyle: letraBoton,
           side: altoContraste ? borde : BorderSide(color: scheme.outline, width: 2),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppTokens.radio),
+            borderRadius: BorderRadius.circular(AppTokens.radioBoton),
           ),
         ),
       ),
@@ -133,6 +146,9 @@ abstract final class AppTheme {
           minimumSize: tamanoBoton,
           padding: relleno,
           textStyle: letraBoton,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppTokens.radioBoton),
+          ),
         ),
       ),
       iconButtonTheme: IconButtonThemeData(
@@ -147,9 +163,10 @@ abstract final class AppTheme {
         extendedTextStyle: letraBoton,
         backgroundColor: appBarFondo,
         foregroundColor: Colors.white,
-        shape: altoContraste
-            ? StadiumBorder(side: borde)
-            : const StadiumBorder(),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: altoContraste ? borde : BorderSide.none,
+        ),
       ),
       chipTheme: ChipThemeData(
         backgroundColor: oscuro

@@ -13,6 +13,7 @@ class AgendaWidgetService {
   /// Canal nativo (MainActivity.kt) para pedir el permiso de llamada directa
   /// que usa el botón rojo del widget SOS.
   static const _canalSos = MethodChannel('itsmylife/sos');
+  static const _canalAccesos = MethodChannel('itsmylife/accesos');
 
   /// Teléfono que marca el botón rojo del widget SOS ('' = no configurado).
   static String telefonoSos(String? emergencyPhone) {
@@ -41,6 +42,44 @@ class AgendaWidgetService {
       await HomeWidget.updateWidget(androidName: 'SosWidgetProvider');
     } catch (e) {
       debugPrint('AgendaWidgetService.actualizarWidgetSos: $e');
+    }
+  }
+
+  /// Actualiza el widget 2×2 de Pictogramas del escritorio Android.
+  Future<void> actualizarWidgetPictogramas() async {
+    try {
+      await HomeWidget.updateWidget(androidName: 'PictogramasWidgetProvider');
+    } catch (e) {
+      debugPrint('AgendaWidgetService.actualizarWidgetPictogramas: $e');
+    }
+  }
+
+  /// Solicita a Android fijar un acceso directo a "Mis pictogramas" en la
+  /// pantalla de inicio. Devuelve `true` si el sistema aceptó la solicitud.
+  Future<bool> fijarAccesoDirectoPictogramas() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return false;
+    try {
+      return await _canalAccesos.invokeMethod<bool>(
+            'fijarAccesoPictogramas',
+          ) ??
+          false;
+    } catch (e) {
+      debugPrint('AgendaWidgetService.fijarAccesoDirectoPictogramas: $e');
+      return false;
+    }
+  }
+
+  /// Solicita a Android fijar el widget 2×2 de Pictogramas en el escritorio.
+  Future<bool> fijarWidgetPictogramas() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return false;
+    try {
+      return await _canalAccesos.invokeMethod<bool>(
+            'fijarWidgetPictogramas',
+          ) ??
+          false;
+    } catch (e) {
+      debugPrint('AgendaWidgetService.fijarWidgetPictogramas: $e');
+      return false;
     }
   }
 
@@ -107,6 +146,7 @@ class AgendaWidgetService {
       debugPrint('AgendaWidgetService.actualizarWidget: $e');
     }
     await actualizarWidgetSos(state);
+    await actualizarWidgetPictogramas();
   }
 
   /// Sincroniza desde el widget nativo las tareas completadas y los vasos

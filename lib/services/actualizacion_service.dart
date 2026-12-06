@@ -241,11 +241,11 @@ class ActualizacionService {
   /// Respaldo sincronizado con `pubspec.yaml` (sin `+build`).
   /// En Android real se prioriza `PackageManager.versionName` vía
   /// [resolverVersionInstalada] para impedir bucles por desfase de constantes.
-  static const String versionActual = '0.9.0-beta.14';
+  static const String versionActual = '0.9.0-beta.15';
 
   /// Etiqueta amigable mostrada en Ajustes como respaldo.
   static const String etiquetaVersionActual =
-      'Versión 0.9.0 beta 14 · Pre\u2011release';
+      'Versión 0.9.0 beta 15 · Pre\u2011release';
 
   /// Versión efectiva detectada en el dispositivo (actualizada desde Android).
   final ValueNotifier<String> versionEfectiva = ValueNotifier<String>(

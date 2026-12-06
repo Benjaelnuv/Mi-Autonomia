@@ -14,6 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'config/firebase_options.dart';
 import 'models/clima_model.dart';
 import 'features/pictogramas/pantalla_auxilio_sos.dart';
+import 'features/pictogramas/pantalla_pictogramas.dart';
 import 'screens/alarma_emergente_screen.dart';
 import 'screens/home.dart';
 import 'screens/intro.dart';
@@ -171,16 +172,34 @@ void _abrirAlarma(DatosAlarma datos, {bool comenzarDirecto = false}) {
   );
 }
 
-/// Widget SOS del escritorio. El pictograma de auxilio se abre SIN pedir el
-/// PIN: es una emergencia en la calle (Parte 3.3).
+/// Widgets del escritorio y accesos directos.
+/// - `itsmylife://sos`: abre auxilio SOS sin pedir PIN (emergencia).
+/// - `itsmylife://pictogramas[?id=...]`: abre Mis pictogramas sin PIN para
+///   comunicación rápida verbal y no verbal.
 void _manejarUriWidget(Uri? uri) {
-  if (uri == null || uri.host != 'sos') return;
-  appNavigatorKey.currentState?.push(
-    MaterialPageRoute<void>(
-      fullscreenDialog: true,
-      builder: (_) => const PantallaAuxilioSos(),
-    ),
-  );
+  if (uri == null) return;
+  final navegador = appNavigatorKey.currentState;
+  if (navegador == null) return;
+  if (uri.host == 'sos') {
+    navegador.push(
+      MaterialPageRoute<void>(
+        fullscreenDialog: true,
+        builder: (_) => const PantallaAuxilioSos(),
+      ),
+    );
+    return;
+  }
+  if (uri.host == 'pictogramas') {
+    final pictoId = uri.queryParameters['id'];
+    navegador.push(
+      MaterialPageRoute<void>(
+        builder: (_) => PantallaPictogramas(
+          pictogramaInicialId:
+              (pictoId == null || pictoId.isEmpty) ? null : pictoId,
+        ),
+      ),
+    );
+  }
 }
 
 Future<void> main() async {
@@ -332,6 +351,7 @@ Future<void> main() async {
       alarmaInicial: alarmaInicial,
       comenzarRutinaDirecto: comenzarDirecto,
       sosInicial: uriWidget?.host == 'sos',
+      uriInicialWidget: uriWidget,
     ),
   );
 }
@@ -342,11 +362,13 @@ class AplicacionItsMyLife extends StatefulWidget {
     this.alarmaInicial,
     this.comenzarRutinaDirecto = false,
     this.sosInicial = false,
+    this.uriInicialWidget,
   });
 
   final DatosAlarma? alarmaInicial;
   final bool comenzarRutinaDirecto;
   final bool sosInicial;
+  final Uri? uriInicialWidget;
 
   @override
   State<AplicacionItsMyLife> createState() => _EstadoAplicacionItsMyLife();
@@ -356,7 +378,9 @@ class _EstadoAplicacionItsMyLife extends State<AplicacionItsMyLife>
     with WidgetsBindingObserver {
   bool _unlocked = false;
   late bool _showIntro =
-      widget.alarmaInicial == null && !widget.sosInicial;
+      widget.alarmaInicial == null &&
+      !widget.sosInicial &&
+      widget.uriInicialWidget?.host != 'pictogramas';
   StreamSubscription<Uri?>? _clicsWidget;
 
   // Instantánea de las únicas 6 propiedades que afectan al MaterialApp raíz:
@@ -401,6 +425,8 @@ class _EstadoAplicacionItsMyLife extends State<AplicacionItsMyLife>
       final alarma = widget.alarmaInicial;
       if (alarma != null) {
         _abrirAlarma(alarma, comenzarDirecto: widget.comenzarRutinaDirecto);
+      } else if (widget.uriInicialWidget != null) {
+        _manejarUriWidget(widget.uriInicialWidget);
       } else if (widget.sosInicial) {
         _manejarUriWidget(Uri(scheme: 'itsmylife', host: 'sos'));
       }

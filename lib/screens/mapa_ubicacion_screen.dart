@@ -7,7 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../core/theme.dart';
 import '../services/voz/tts_service.dart';
-import '../shared/base/no_split_text.dart';
+import '../shared/base/base.dart';
 
 /// Punto de interés amigable con coordenadas reales en la Región Metropolitana.
 class _PuntoMapa {
@@ -390,24 +390,32 @@ class _EstadoPantallaMapaUbicacion extends State<PantallaMapaUbicacion> {
                                 style: const TextStyle(fontSize: 16),
                               ),
                               const SizedBox(height: 10),
-                              Wrap(
-                                spacing: 10,
-                                runSpacing: 8,
-                                children: [
-                                  FilledButton.icon(
-                                    onPressed: () => _abrirRuta(seleccionado),
-                                    icon: const Icon(Icons.directions_rounded),
-                                    label: const NoSplitText('Cómo llegar'),
-                                  ),
-                                  OutlinedButton.icon(
-                                    onPressed: () => TtsService.instancia.hablar(
-                                      '${seleccionado.nombre}. ${seleccionado.metro}. ${_textoDistancia(seleccionado.posicion)}. ${seleccionado.detalle}',
+                                Wrap(
+                                  spacing: 10,
+                                  runSpacing: 8,
+                                  children: [
+                                    BotonArmonioso(
+                                      texto: 'Cómo llegar',
+                                      icono: Icons.directions_rounded,
+                                      color: AppTokens.azul,
+                                      variante: VarianteBoton.primario,
+                                      expandir: false,
+                                      compacto: true,
+                                      alTocar: () => _abrirRuta(seleccionado),
                                     ),
-                                    icon: const Icon(Icons.volume_up_rounded),
-                                    label: const NoSplitText('Escuchar'),
-                                  ),
-                                ],
-                              ),
+                                    BotonArmonioso(
+                                      texto: 'Escuchar',
+                                      icono: Icons.volume_up_rounded,
+                                      color: AppTokens.azul,
+                                      variante: VarianteBoton.tonal,
+                                      expandir: false,
+                                      compacto: true,
+                                      alTocar: () => TtsService.instancia.hablar(
+                                        '${seleccionado.nombre}. ${seleccionado.metro}. ${_textoDistancia(seleccionado.posicion)}. ${seleccionado.detalle}',
+                                      ),
+                                    ),
+                                  ],
+                                ),
                             ],
                           ),
                         ),

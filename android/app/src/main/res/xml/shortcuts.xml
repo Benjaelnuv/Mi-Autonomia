@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutId="abrir_pictogramas"
+        android:shortcutLongLabel="@string/acceso_pictogramas_largo"
+        android:shortcutShortLabel="@string/acceso_pictogramas_corto">
+        <intent
+            android:action="es.antonborri.home_widget.action.LAUNCH"
+            android:data="itsmylife://pictogramas"
+            android:targetClass="com.example.itsmylife.MainActivity"
+            android:targetPackage="com.example.itsmylife" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutId="abrir_sos"
+        android:shortcutLongLabel="@string/acceso_sos_largo"
+        android:shortcutShortLabel="@string/acceso_sos_corto">
+        <intent
+            android:action="es.antonborri.home_widget.action.LAUNCH"
+            android:data="itsmylife://sos"
+            android:targetClass="com.example.itsmylife.MainActivity"
+            android:targetPackage="com.example.itsmylife" />
+    </shortcut>
+</shortcuts>

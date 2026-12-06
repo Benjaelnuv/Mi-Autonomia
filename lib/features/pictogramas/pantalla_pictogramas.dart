@@ -4,10 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/theme.dart';
+import '../../services/agenda_widget_service.dart';
 import '../../services/storage_service.dart';
 import '../logros/servicio_logros.dart';
 import '../mi_dia/adaptivo.dart';
-import '../../shared/base/no_split_text.dart';
+import '../../shared/base/base.dart';
 import '../../shared/widgets/boton_fisico_spring.dart';
 import 'catalogo_pictogramas.dart';
 import 'datos_opciones.dart';
@@ -19,6 +20,8 @@ import 'widgets/pictograma_card.dart';
 import 'widgets/selector_estaciones.dart';
 import '../../services/voz/stt_service.dart';
 import '../../services/voz/tts_service.dart';
+
+part 'pictogramas_hojas_widgets.dart';
 
 /// Comunicador con pictogramas: al tocar una ficha el teléfono vibra, lee la
 /// frase en voz alta y la muestra grande abajo, para poder enseñársela a
@@ -280,6 +283,14 @@ class _EstadoPantallaPictogramas extends State<PantallaPictogramas> {
     );
   }
 
+  Future<void> _abrirAccesoRapido() async {
+    HapticFeedback.selectionClick();
+    await showSheet<void>(
+      context,
+      const _HojaAccesoRapidoPictogramas(),
+    );
+  }
+
   AppBar _appBar(GrupoOpciones? grupo) {
     if (grupo == null) {
       return AppBar(
@@ -287,6 +298,12 @@ class _EstadoPantallaPictogramas extends State<PantallaPictogramas> {
         backgroundColor: kBlue,
         foregroundColor: Colors.white,
         actions: [
+          IconButton(
+            key: const Key('pictogramas_acceso_rapido_btn'),
+            tooltip: 'Poner en pantalla de inicio',
+            onPressed: _abrirAccesoRapido,
+            icon: const Icon(Icons.add_to_home_screen_rounded, size: 28),
+          ),
           IconButton(
             key: const Key('pictogramas_guia_metro_btn'),
             tooltip: 'Cómo llegar en Metro',
@@ -502,32 +519,21 @@ class _EstadoPantallaPictogramas extends State<PantallaPictogramas> {
               : 'Toca una opción para elegirla.')
         : _fraseDe(grupo, opcion);
 
-    final hablar = FilledButton.icon(
-      onPressed: opcion == null ? null : _repetir,
-      icon: const Icon(Icons.volume_up_rounded, size: 28),
-      label: const NoSplitText(
-        'Hablar',
-        style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
-      ),
-      style: FilledButton.styleFrom(
-        backgroundColor: const Color(0xFF1E40AF),
-        foregroundColor: Colors.white,
-        minimumSize: const Size(0, 56),
-      ),
+    final hablar = BotonArmonioso(
+      texto: 'Hablar',
+      icono: Icons.volume_up_rounded,
+      color: const Color(0xFF1E40AF),
+      colorTexto: Colors.white,
+      variante: VarianteBoton.primario,
+      alTocar: opcion == null ? null : _repetir,
     );
-    final borrar = OutlinedButton.icon(
-      onPressed: _borrar,
-      icon: const Icon(Icons.backspace_outlined, size: 24),
-      label: const NoSplitText(
-        'Borrar',
-        style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-      ),
-      style: OutlinedButton.styleFrom(
-        minimumSize: const Size(0, 56),
-        padding: const EdgeInsets.symmetric(horizontal: 10),
-        foregroundColor: contentColor(context),
-        side: BorderSide(color: contentColor(context), width: 2),
-      ),
+    final borrar = BotonArmonioso(
+      texto: 'Borrar',
+      icono: Icons.backspace_outlined,
+      color: contentColor(context),
+      variante: VarianteBoton.contorno,
+      compacto: true,
+      alTocar: _borrar,
     );
 
     return Material(
@@ -677,361 +683,6 @@ class _EstadoPantallaPictogramas extends State<PantallaPictogramas> {
                 ),
         ),
       ],
-    );
-  }
-}
-
-enum _AccionEdicion { agregar, quitar }
-
-/// Hoja del modo edición (⚙️): pide confirmar antes de cambiar opciones,
-/// para evitar toques accidentales cuando la persona va en la calle.
-class _HojaModoEdicion extends StatelessWidget {
-  const _HojaModoEdicion({required this.hayPropias});
-
-  final bool hayPropias;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const TituloHoja('Cambiar mis opciones'),
-        const SizedBox(height: 8),
-        const NoSplitText(
-          'Esto es solo para agregar o quitar opciones. '
-          'No hace falta para hablar.',
-          style: TextStyle(fontSize: 17),
-        ),
-        const SizedBox(height: 16),
-        FilledButton.icon(
-          onPressed: () => Navigator.of(context).pop(_AccionEdicion.agregar),
-          icon: const Icon(Icons.add_rounded, size: 28),
-          label: const NoSplitText(
-            'Agregar opción',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-          ),
-          style: FilledButton.styleFrom(
-            minimumSize: Size(0, altoMinimoTactil(context, principal: true)),
-          ),
-        ),
-        if (hayPropias) ...[
-          const SizedBox(height: 12),
-          OutlinedButton.icon(
-            onPressed: () => Navigator.of(context).pop(_AccionEdicion.quitar),
-            icon: const Icon(Icons.remove_circle_outline_rounded, size: 28),
-            label: const NoSplitText(
-              'Quitar opciones',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-            ),
-            style: OutlinedButton.styleFrom(
-              minimumSize: Size(0, altoMinimoTactil(context, principal: true)),
-            ),
-          ),
-        ],
-        const SizedBox(height: 12),
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const NoSplitText('Cancelar'),
-        ),
-      ],
-    );
-  }
-}
-
-/// Aviso fijo mientras el modo edición está activo.
-class _AvisoEdicion extends StatelessWidget {
-  const _AvisoEdicion({required this.onListo});
-
-  final VoidCallback onListo;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      liveRegion: true,
-      container: true,
-      child: Material(
-        color: surfaceColor(context),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: contentColor(context), width: 2),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: FilaAdaptable(
-            children: [
-              const NoSplitText(
-                'Modo edición: toca una opción tuya para quitarla.',
-                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-              ),
-              FilledButton.icon(
-                onPressed: onListo,
-                icon: const Icon(Icons.check_rounded),
-                label: const NoSplitText('Listo'),
-                style: FilledButton.styleFrom(
-                  minimumSize: Size(0, altoMinimoTactil(context)),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _AvisoDeshacer extends StatelessWidget {
-  const _AvisoDeshacer({required this.texto, required this.onDeshacer});
-
-  final String texto;
-  final VoidCallback onDeshacer;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      liveRegion: true,
-      container: true,
-      child: Material(
-        color: surfaceColor(context),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: contentColor(context), width: 2),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: FilaAdaptable(
-            children: [
-              NoSplitText(texto,
-                  style: const TextStyle(
-                      fontSize: 18, fontWeight: FontWeight.w700)),
-              OutlinedButton.icon(
-                onPressed: onDeshacer,
-                icon: const Icon(Icons.undo_rounded),
-                label: const NoSplitText('Deshacer',
-                    style:
-                        TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-                style: OutlinedButton.styleFrom(
-                  minimumSize: Size(0, altoMinimoTactil(context)),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Hoja para agregar una opción propia (solo en este teléfono).
-class _HojaAgregarOpcion extends StatefulWidget {
-  const _HojaAgregarOpcion({required this.existentes});
-
-  final List<OpcionPictograma> existentes;
-
-  @override
-  State<_HojaAgregarOpcion> createState() => _EstadoHojaAgregarOpcion();
-}
-
-class _EstadoHojaAgregarOpcion extends State<_HojaAgregarOpcion> {
-  final TextEditingController _texto = TextEditingController();
-  String? _error;
-
-  @override
-  void dispose() {
-    _texto.dispose();
-    super.dispose();
-  }
-
-  void _guardar() {
-    final error = validarOpcionNueva(_texto.text, widget.existentes);
-    if (error != null) {
-      setState(() => _error = error);
-      return;
-    }
-    Navigator.of(context).pop(_texto.text.trim());
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const TituloHoja('Agregar opción'),
-        const SizedBox(height: 12),
-        TextField(
-          controller: _texto,
-          autofocus: true,
-          maxLength: kMaxLargoOpcion,
-          style: const TextStyle(fontSize: 20),
-          onSubmitted: (_) => _guardar(),
-          decoration: InputDecoration(
-            labelText: 'Escribe la opción',
-            errorText: _error,
-            errorStyle: const TextStyle(fontSize: 16),
-            border: const OutlineInputBorder(),
-          ),
-        ),
-        const SizedBox(height: 12),
-        FilledButton.icon(
-          onPressed: _guardar,
-          icon: const Icon(Icons.check_rounded, size: 28),
-          label: const Text('Guardar',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-          style: FilledButton.styleFrom(
-            minimumSize: Size(0, altoMinimoTactil(context, principal: true)),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// Fila de botones grandes para filtrar: "Todos" y una por categoría.
-class _FiltroCategorias extends StatelessWidget {
-  const _FiltroCategorias({required this.seleccionada, required this.onCambio});
-
-  final CategoriaPictograma? seleccionada;
-  final ValueChanged<CategoriaPictograma?> onCambio;
-
-  @override
-  Widget build(BuildContext context) {
-    // Alto según la escala de texto: la fila no se corta con letra grande.
-    final escala = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0);
-    return SizedBox(
-      height: 60 + 24 * escala,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-        children: [
-          _BotonFiltro(
-            titulo: 'Todos',
-            icono: Icons.apps,
-            color: kInk,
-            activo: seleccionada == null,
-            onTap: () => onCambio(null),
-          ),
-          for (final c in CategoriaPictograma.values)
-            _BotonFiltro(
-              titulo: c.titulo,
-              icono: c.icono,
-              color: c.color,
-              activo: seleccionada == c,
-              onTap: () => onCambio(c),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _BotonFiltro extends StatelessWidget {
-  const _BotonFiltro({
-    required this.titulo,
-    required this.icono,
-    required this.color,
-    required this.activo,
-    required this.onTap,
-  });
-
-  final String titulo;
-  final IconData icono;
-  final Color color;
-  final bool activo;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final texto = activo
-        ? (ThemeData.estimateBrightnessForColor(color) == Brightness.dark
-              ? Colors.white
-              : kInk)
-        : contentColor(context);
-
-    return Padding(
-      padding: const EdgeInsets.only(right: 10),
-      child: Semantics(
-        button: true,
-        selected: activo,
-        child: Material(
-          color: activo ? color : surfaceColor(context),
-          shape: StadiumBorder(side: BorderSide(color: color, width: 3)),
-          child: InkWell(
-            customBorder: const StadiumBorder(),
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 18),
-              child: Row(
-                children: [
-                  Icon(icono, size: 28, color: activo ? texto : color),
-                  const SizedBox(width: 8),
-                  Text(
-                    titulo,
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                      color: texto,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Panel inferior con la frase en letra grande, para mostrarla a otra
-/// persona, y un botón para volver a escucharla.
-class _PanelFrase extends StatelessWidget {
-  const _PanelFrase({required this.pictograma, required this.onRepetir});
-
-  final Pictograma pictograma;
-  final VoidCallback onRepetir;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = pictograma;
-    return Material(
-      color: p.colorContraste,
-      elevation: 8,
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
-          child: Row(
-            children: [
-              SimboloPictograma(pictograma: p, size: 56),
-              const SizedBox(width: 14),
-              Expanded(
-                // Franja gigante (Parte 4.3): para enseñarla al chofer o al
-                // guardia cuando hay mucho ruido y no se escucha la voz.
-                child: NoSplitText(
-                  p.frase,
-                  style: TextStyle(
-                    fontSize: 27,
-                    height: 1.2,
-                    fontWeight: FontWeight.w900,
-                    color: p.colorTexto,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              IconButton.filled(
-                onPressed: onRepetir,
-                tooltip: 'Escuchar otra vez',
-                iconSize: 34,
-                style: IconButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  foregroundColor: kInk,
-                  minimumSize: const Size(60, 60),
-                ),
-                icon: const Icon(Icons.volume_up),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

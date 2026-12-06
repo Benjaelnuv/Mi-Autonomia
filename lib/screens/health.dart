@@ -174,17 +174,14 @@ class PantallaSalud extends StatefulWidget {
                   onPressed: () => Navigator.of(ctx).pop(false),
                   child: const Text('Cancelar', style: TextStyle(fontSize: 18)),
                 ),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: kRed,
-                    foregroundColor: Colors.white,
-                    minimumSize: const Size(88, 52),
-                  ),
-                  onPressed: verificar,
-                  child: const Text(
-                    'Entrar',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                  ),
+                BotonArmonioso(
+                  texto: 'Entrar',
+                  color: kRed,
+                  variante: VarianteBoton.peligro,
+                  expandir: false,
+                  compacto: true,
+                  enDialogo: true,
+                  alTocar: verificar,
                 ),
               ],
             );
@@ -296,26 +293,15 @@ class _EstadoPantallaSalud extends State<PantallaSalud> {
                   top: false,
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                    child: FilledButton.icon(
-                      onPressed: () => PantallaSalud._add(
+                    child: BotonArmonioso(
+                      texto: 'Agregar comida',
+                      icono: Icons.add,
+                      color: kYellow,
+                      colorTexto: kInk,
+                      variante: VarianteBoton.primario,
+                      alTocar: () => PantallaSalud._add(
                         context,
                         PantallaSalud._slotPorHora(),
-                      ),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: kYellow,
-                        foregroundColor: kInk,
-                        minimumSize: const Size.fromHeight(56),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(18),
-                        ),
-                      ),
-                      icon: const Icon(Icons.add, size: 28),
-                      label: const NoSplitText(
-                        'Agregar comida',
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w800,
-                        ),
                       ),
                     ),
                   ),

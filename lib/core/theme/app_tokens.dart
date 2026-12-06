@@ -82,7 +82,14 @@ abstract final class AppTokens {
   // ---------- Radios ----------
   static const double radioChico = 12;
   static const double radio = 16;
+  static const double radioBoton = 18;
   static const double radioGrande = 24;
+
+  /// Devuelve tinta oscura o blanca con contraste WCAG sobre [fondo].
+  static Color textoSobre(Color fondo) =>
+      ThemeData.estimateBrightnessForColor(fondo) == Brightness.dark
+      ? blanco
+      : tinta;
 
   // ---------- Tamaños táctiles ----------
   /// Mínimo de la app (más que los 48 dp de Material y los 24 px de WCAG 2.5.8).

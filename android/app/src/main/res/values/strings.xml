@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sos_widget_descripcion">Llama a tu persona de confianza o muestra el pictograma de ayuda.</string>
+    <string name="pictogramas_widget_descripcion">Abre tus pictogramas o habla con un toque: Ayuda, Agua o Casa.</string>
+    <string name="acceso_pictogramas_corto">Pictogramas</string>
+    <string name="acceso_pictogramas_largo">Abrir mis pictogramas</string>
+    <string name="acceso_sos_corto">Pedir ayuda</string>
+    <string name="acceso_sos_largo">Pedir ayuda SOS</string>
 </resources>

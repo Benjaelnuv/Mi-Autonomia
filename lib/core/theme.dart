@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../shared/base/boton_armonioso.dart';
 import '../shared/base/no_split_text.dart';
 import 'theme/app_theme.dart';
 import 'widgets.dart';
@@ -191,25 +192,13 @@ class BotonGrande extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = FilledButton.styleFrom(
-      backgroundColor: color,
-      foregroundColor: foreground,
-      minimumSize: const Size.fromHeight(62),
-      textStyle: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-    );
-    if (icon == null) {
-      return FilledButton(
-        onPressed: onPressed,
-        style: style,
-        child: NoSplitText(label, textAlign: TextAlign.center),
-      );
-    }
-    return FilledButton.icon(
-      onPressed: onPressed,
-      style: style,
-      icon: Icon(icon, size: 28),
-      label: NoSplitText(label, textAlign: TextAlign.center),
+    return BotonArmonioso(
+      texto: label,
+      alTocar: onPressed,
+      icono: icon,
+      color: color,
+      colorTexto: foreground,
+      variante: VarianteBoton.primario,
     );
   }
 }

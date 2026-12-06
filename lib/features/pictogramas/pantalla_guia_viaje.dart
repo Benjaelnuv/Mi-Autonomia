@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/theme.dart';
 import '../../services/voz/tts_service.dart';
-import '../../shared/base/no_split_text.dart';
+import '../../shared/base/base.dart';
 import 'guia_viaje_metro.dart';
 import 'metro_lineas.dart';
 
@@ -91,22 +91,13 @@ class _EstadoPantallaGuiaViajeMetro extends State<PantallaGuiaViajeMetro> {
             ),
             if (ruta != null) ...[
               const SizedBox(height: 18),
-              FilledButton.icon(
+              BotonArmonioso(
                 key: const Key('guia_metro_escuchar'),
-                onPressed: () {
-                  HapticFeedback.selectionClick();
-                  TtsService.instancia.hablar(ruta.resumenHablado);
-                },
-                icon: const Icon(Icons.volume_up_rounded, size: 28),
-                label: const NoSplitText(
-                  'Escuchar ruta completa',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
-                ),
-                style: FilledButton.styleFrom(
-                  backgroundColor: kBlue,
-                  foregroundColor: Colors.white,
-                  minimumSize: const Size.fromHeight(56),
-                ),
+                texto: 'Escuchar ruta completa',
+                icono: Icons.volume_up_rounded,
+                color: kBlue,
+                variante: VarianteBoton.primario,
+                alTocar: () => TtsService.instancia.hablar(ruta.resumenHablado),
               ),
               const SizedBox(height: 16),
               if (ruta.tramos.isEmpty)

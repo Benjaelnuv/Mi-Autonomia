@@ -269,13 +269,13 @@ class _EstadoPantallaPerfil extends State<PantallaPerfil>
         children: [
           Center(child: _avatarPreview()),
           const SizedBox(height: 12),
-          OutlinedButton.icon(
-            onPressed: _pickImage,
-            icon: const Icon(Icons.photo_library_outlined),
-            label: const NoSplitText(
-              'Elegir una imagen',
-              style: TextStyle(fontSize: 18),
-            ),
+          BotonArmonioso(
+            texto: 'Elegir una imagen',
+            icono: Icons.photo_library_outlined,
+            color: AppTokens.azul,
+            variante: VarianteBoton.tonal,
+            compacto: true,
+            alTocar: _pickImage,
           ),
           const SizedBox(height: 22),
           const NoSplitText(
@@ -328,14 +328,14 @@ class _EstadoPantallaPerfil extends State<PantallaPerfil>
             ),
           ),
           const SizedBox(height: 8),
-          OutlinedButton.icon(
+          BotonArmonioso(
             key: const Key('perfil_elegir_contacto_apoyo'),
-            onPressed: _mostrarPopupContactosApoyo,
-            icon: const Icon(Icons.contacts_rounded),
-            label: const NoSplitText(
-              'Elegir desde mis contactos guardados',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-            ),
+            texto: 'Elegir desde mis contactos guardados',
+            icono: Icons.contacts_rounded,
+            color: AppTokens.azul,
+            variante: VarianteBoton.tonal,
+            compacto: true,
+            alTocar: _mostrarPopupContactosApoyo,
           ),
           const SizedBox(height: 10),
           Card(

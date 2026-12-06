@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/theme/app_tokens.dart';
+import '../widgets/boton_fisico_spring.dart';
 import 'no_split_text.dart';
 
 /// Botón grande que ignora toques repetidos durante 600 ms.
 ///
 /// Evita que un doble toque sin querer anote dos vasos, dos pagos o dos
-/// tareas. Lleva ícono + palabra (nunca solo ícono) y alto mínimo de 64 dp.
+/// tareas. Lleva ícono en insignia armoniosa + palabra y alto mínimo de 64 dp.
 class DebouncedButton extends StatefulWidget {
   const DebouncedButton({
     super.key,
@@ -46,45 +47,75 @@ class _EstadoDebouncedButton extends State<DebouncedButton> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final alTocar = widget.alTocar == null ? null : _tocar;
-    final etiqueta = NoSplitText(
-      widget.texto,
-      textAlign: TextAlign.center,
+    final colorEfectivo = widget.color ?? scheme.primary;
+    final textoEfectivo = widget.contorno
+        ? (widget.colorTexto ?? colorEfectivo)
+        : (widget.colorTexto ?? AppTokens.textoSobre(colorEfectivo));
+    final fondoInsignia = widget.contorno
+        ? colorEfectivo.withValues(alpha: 0.12)
+        : textoEfectivo == AppTokens.tinta
+        ? Colors.black.withValues(alpha: 0.10)
+        : Colors.white.withValues(alpha: 0.20);
+
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(AppTokens.radioBoton),
     );
-    final estilo = (widget.contorno
-            ? OutlinedButton.styleFrom(foregroundColor: widget.color)
-            : FilledButton.styleFrom(
-                backgroundColor: widget.color,
-                foregroundColor: widget.colorTexto,
-              ))
-        .copyWith(
-      minimumSize: const WidgetStatePropertyAll(
-        Size(AppTokens.toqueMinimo, AppTokens.toqueGrande),
-      ),
+    final estilo =
+        (widget.contorno
+                ? OutlinedButton.styleFrom(
+                    foregroundColor: textoEfectivo,
+                    side: BorderSide(color: colorEfectivo, width: 2),
+                    shape: shape,
+                  )
+                : FilledButton.styleFrom(
+                    backgroundColor: colorEfectivo,
+                    foregroundColor: textoEfectivo,
+                    elevation: 2,
+                    shadowColor: colorEfectivo.withValues(alpha: 0.35),
+                    shape: shape,
+                  ))
+            .copyWith(
+              minimumSize: const WidgetStatePropertyAll(
+                Size(AppTokens.toqueMinimo, AppTokens.toqueGrande),
+              ),
+            );
+
+    final contenido = Row(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        if (widget.icono != null) ...[
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: fondoInsignia,
+              borderRadius: BorderRadius.circular(11),
+            ),
+            alignment: Alignment.center,
+            child: Icon(widget.icono, size: 24, color: textoEfectivo),
+          ),
+          const SizedBox(width: 10),
+        ],
+        Flexible(
+          child: NoSplitText(
+            widget.texto,
+            textAlign: TextAlign.center,
+          ),
+        ),
+      ],
     );
-    final icono = widget.icono == null ? null : Icon(widget.icono, size: 28);
-    // Material 3 ya envuelve `label` en un `Flexible` interno dentro de
-    // `OutlinedButton.icon` / `FilledButton.icon`: no anidar otro `Flexible`.
-    final Widget boton;
-    if (widget.contorno) {
-      boton = icono == null
-          ? OutlinedButton(onPressed: alTocar, style: estilo, child: etiqueta)
-          : OutlinedButton.icon(
-              onPressed: alTocar,
-              style: estilo,
-              icon: icono,
-              label: etiqueta,
-            );
-    } else {
-      boton = icono == null
-          ? FilledButton(onPressed: alTocar, style: estilo, child: etiqueta)
-          : FilledButton.icon(
-              onPressed: alTocar,
-              style: estilo,
-              icon: icono,
-              label: etiqueta,
-            );
-    }
-    return boton;
+
+    final boton = widget.contorno
+        ? OutlinedButton(onPressed: alTocar, style: estilo, child: contenido)
+        : FilledButton(onPressed: alTocar, style: estilo, child: contenido);
+
+    return BotonFisicoSpring(
+      haptico: false,
+      escalaPresionado: widget.alTocar == null ? 1.0 : 0.96,
+      child: boton,
+    );
   }
 }

@@ -2,28 +2,69 @@ part of 'app_state.dart';
 
 // ---------------------------------------------------------------- Tareas
 
+enum CategoriaPlantillaTarea {
+  manana('Mañana', Icons.wb_sunny_rounded, kYellow),
+  comida('Comida', Icons.restaurant_rounded, kRed),
+  salud('Salud', Icons.favorite_rounded, kBlue),
+  actividades('Actividades', Icons.directions_walk_rounded, kGreen);
+
+  const CategoriaPlantillaTarea(this.titulo, this.icono, this.color);
+
+  final String titulo;
+  final IconData icono;
+  final Color color;
+}
+
 class PlantillaTarea {
-  const PlantillaTarea(this.title, this.icon, this.color, this.sprite);
+  const PlantillaTarea(
+    this.title,
+    this.icon,
+    this.color,
+    this.sprite, {
+    this.categoria = CategoriaPlantillaTarea.actividades,
+  });
+
   final String title;
   final IconData icon;
   final Color color;
   final String sprite; // assets/sprites/<sprite>.png
+  final CategoriaPlantillaTarea categoria;
 }
 
-/// Menú de tareas para que elijan sin tener que escribir.
+/// Menú visual de tareas por categorías para crear tareas sin escribir ni hablar.
 const taskTemplates = [
-  PlantillaTarea('Despertar', Icons.wb_sunny, kYellow, 'sol'),
-  PlantillaTarea('Ducharme', Icons.shower, kBlue, 'ducha'),
-  PlantillaTarea('Lavarme los dientes', Icons.clean_hands, kBlue, 'dientes'),
-  PlantillaTarea('Desayunar', Icons.free_breakfast, kRed, 'desayuno'),
-  PlantillaTarea('Tomar mis remedios', Icons.medication, kRed, 'remedios'),
-  PlantillaTarea('Ir al taller', Icons.school, kGreen, 'taller'),
-  PlantillaTarea('Almorzar', Icons.restaurant, kRed, 'almuerzo'),
-  PlantillaTarea('Ordenar mi pieza', Icons.cleaning_services, kGreen, 'orden'),
-  PlantillaTarea('Hacer ejercicio', Icons.fitness_center, kGreen, 'ejercicio'),
-  PlantillaTarea('Llamar a mi familia', Icons.phone, kBlue, 'llamada'),
-  PlantillaTarea('Salir con amigos', Icons.groups, kYellow, 'amigos'),
-  PlantillaTarea('Ir a dormir', Icons.bedtime, kBlue, 'dormir'),
+  PlantillaTarea('Despertar', Icons.wb_sunny, kYellow, 'sol',
+      categoria: CategoriaPlantillaTarea.manana),
+  PlantillaTarea('Ducharme', Icons.shower, kBlue, 'ducha',
+      categoria: CategoriaPlantillaTarea.manana),
+  PlantillaTarea('Lavarme los dientes', Icons.clean_hands, kBlue, 'dientes',
+      categoria: CategoriaPlantillaTarea.salud),
+  PlantillaTarea('Desayunar', Icons.free_breakfast, kRed, 'desayuno',
+      categoria: CategoriaPlantillaTarea.comida),
+  PlantillaTarea('Colación', Icons.bakery_dining, kYellow, 'colacion',
+      categoria: CategoriaPlantillaTarea.comida),
+  PlantillaTarea('Tomar mis remedios', Icons.medication, kRed, 'remedios',
+      categoria: CategoriaPlantillaTarea.salud),
+  PlantillaTarea('Ir al taller', Icons.school, kGreen, 'taller',
+      categoria: CategoriaPlantillaTarea.actividades),
+  PlantillaTarea('Almorzar', Icons.restaurant, kRed, 'almuerzo',
+      categoria: CategoriaPlantillaTarea.comida),
+  PlantillaTarea('Once', Icons.coffee, kYellow, 'once',
+      categoria: CategoriaPlantillaTarea.comida),
+  PlantillaTarea('Ordenar mi pieza', Icons.cleaning_services, kGreen, 'orden',
+      categoria: CategoriaPlantillaTarea.manana),
+  PlantillaTarea('Hacer ejercicio', Icons.fitness_center, kGreen, 'ejercicio',
+      categoria: CategoriaPlantillaTarea.salud),
+  PlantillaTarea('Comprar en el negocio', Icons.storefront, kGreen, 'alcancia',
+      categoria: CategoriaPlantillaTarea.actividades),
+  PlantillaTarea('Llamar a mi familia', Icons.phone, kBlue, 'llamada',
+      categoria: CategoriaPlantillaTarea.actividades),
+  PlantillaTarea('Salir con amigos', Icons.groups, kYellow, 'amigos',
+      categoria: CategoriaPlantillaTarea.actividades),
+  PlantillaTarea('Cenar', Icons.dinner_dining, kRed, 'cena',
+      categoria: CategoriaPlantillaTarea.comida),
+  PlantillaTarea('Ir a dormir', Icons.bedtime, kBlue, 'dormir',
+      categoria: CategoriaPlantillaTarea.manana),
 ];
 
 class ElementoTarea {

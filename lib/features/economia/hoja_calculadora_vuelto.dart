@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import '../../core/theme.dart';
 import '../../screens/wishlist.dart';
 import '../../services/voz/tts_service.dart';
-import '../../shared/base/no_split_text.dart';
+import '../../shared/base/base.dart';
 import '../validaciones.dart';
 import 'calculadora_vuelto.dart';
 
@@ -154,14 +154,16 @@ class _EstadoHojaCalculadoraVuelto extends State<HojaCalculadoraVuelto> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                OutlinedButton.icon(
+                BotonArmonioso(
                   key: const Key('vuelto_escuchar'),
-                  onPressed: () {
-                    HapticFeedback.selectionClick();
-                    TtsService.instancia.hablar(res.explicacionLecturaFacil);
-                  },
-                  icon: const Icon(Icons.volume_up_rounded),
-                  label: const NoSplitText('Escuchar vuelto'),
+                  texto: 'Escuchar vuelto',
+                  icono: Icons.volume_up_rounded,
+                  color: AppTokens.verde,
+                  variante: VarianteBoton.tonal,
+                  compacto: true,
+                  alTocar: () => TtsService.instancia.hablar(
+                    res.explicacionLecturaFacil,
+                  ),
                 ),
               ],
             ),
