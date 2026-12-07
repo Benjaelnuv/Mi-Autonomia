@@ -15,6 +15,9 @@
   <img src="https://img.shields.io/badge/Android-ARM64%20%7C%20ARMv7-3DDC84?style=for-the-badge&logo=android&logoColor=black" alt="Android" />
   <img src="https://img.shields.io/badge/Pruebas-551%20aprobadas-1B7A36?style=for-the-badge" alt="551 pruebas aprobadas" />
   <img src="https://img.shields.io/badge/APK%20Release-~21%20MB-0369A1?style=for-the-badge" alt="APK ~21 MB" />
+  <a href="LICENSE">
+    <img src="https://img.shields.io/badge/Licencia-Todos%20los%20derechos%20reservados-334155?style=for-the-badge" alt="Todos los derechos reservados" />
+  </a>
 </p>
 
 <p>
@@ -180,6 +183,11 @@ El instalador final queda en `build/app/outputs/flutter-apk/app-release.apk`.
 | **[Manual de Usuario (Markdown)](MANUAL_USUARIO.md)** | Guía de referencia rápida por pantalla y flujo de uso. |
 | **[Estándar de Inclusión y Accesibilidad](ESTANDAR_INCLUSION_DOWN_SENADIS.md)** | Marco de diseño inclusivo, criterios C1–C17 y protocolo de validación. |
 | **[Esquema de Calendario (SQL)](docs/base_de_datos/esquema_calendario.sql)** | Modelo relacional documentado de eventos, turnos y rutinas. |
+
+## Derechos de autor y licencia
+
+**Copyright © 2026 Benjamín Bustos Flores. Todos los derechos reservados.**  
+El código fuente, arquitectura, documentación y recursos visuales de este repositorio se publican exclusivamente con fines de portafolio técnico, revisión académica y distribución oficial del APK mediante GitHub Releases. No se autoriza su copia, modificación, redistribución ni uso comercial sin permiso previo por escrito del autor. Consulta el detalle completo en [`LICENSE`](LICENSE).
 
 ---
 
