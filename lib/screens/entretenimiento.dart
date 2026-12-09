@@ -66,7 +66,7 @@ class _BotonEscuchar extends StatelessWidget {
   );
 }
 
-enum _SeccionTiempoLibre { salir, enCasa }
+enum _SeccionTiempoLibre { enCasa, salir }
 
 /// "Mi tiempo libre" (Fase F1): tres opciones grandes en vez de pestañas.
 class PantallaEntretenimiento extends StatefulWidget {
@@ -78,7 +78,7 @@ class PantallaEntretenimiento extends StatefulWidget {
 }
 
 class _EstadoPantallaEntretenimiento extends State<PantallaEntretenimiento> {
-  _SeccionTiempoLibre _seccion = _SeccionTiempoLibre.salir;
+  _SeccionTiempoLibre _seccion = _SeccionTiempoLibre.enCasa;
 
   void _abrirSos() {
     HapticFeedback.heavyImpact();
@@ -167,17 +167,6 @@ class _EstadoPantallaEntretenimiento extends State<PantallaEntretenimiento> {
                       child: Row(
                         children: [
                           _opcion(
-                            icono: Icons.place_rounded,
-                            texto: 'Salir',
-                            color: const Color(0xFF047857),
-                            activa: _seccion == _SeccionTiempoLibre.salir,
-                            compactoEnScroll: true,
-                            onTap: () => setState(
-                              () => _seccion = _SeccionTiempoLibre.salir,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          _opcion(
                             icono: Icons.home_rounded,
                             texto: 'En casa',
                             color: const Color(0xFF4F46E5),
@@ -185,6 +174,17 @@ class _EstadoPantallaEntretenimiento extends State<PantallaEntretenimiento> {
                             compactoEnScroll: true,
                             onTap: () => setState(
                               () => _seccion = _SeccionTiempoLibre.enCasa,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          _opcion(
+                            icono: Icons.place_rounded,
+                            texto: 'Salir',
+                            color: const Color(0xFF047857),
+                            activa: _seccion == _SeccionTiempoLibre.salir,
+                            compactoEnScroll: true,
+                            onTap: () => setState(
+                              () => _seccion = _SeccionTiempoLibre.salir,
                             ),
                           ),
                           const SizedBox(width: 8),
@@ -203,24 +203,24 @@ class _EstadoPantallaEntretenimiento extends State<PantallaEntretenimiento> {
                       children: [
                         Expanded(
                           child: _opcion(
-                            icono: Icons.place_rounded,
-                            texto: 'Salir',
-                            color: const Color(0xFF047857),
-                            activa: _seccion == _SeccionTiempoLibre.salir,
-                            onTap: () => setState(
-                              () => _seccion = _SeccionTiempoLibre.salir,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: _opcion(
                             icono: Icons.home_rounded,
                             texto: 'En casa',
                             color: const Color(0xFF4F46E5),
                             activa: _seccion == _SeccionTiempoLibre.enCasa,
                             onTap: () => setState(
                               () => _seccion = _SeccionTiempoLibre.enCasa,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: _opcion(
+                            icono: Icons.place_rounded,
+                            texto: 'Salir',
+                            color: const Color(0xFF047857),
+                            activa: _seccion == _SeccionTiempoLibre.salir,
+                            onTap: () => setState(
+                              () => _seccion = _SeccionTiempoLibre.salir,
                             ),
                           ),
                         ),

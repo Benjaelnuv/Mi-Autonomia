@@ -14,7 +14,9 @@ import 'package:itsmylife/features/juegos/pantalla_rompecabezas.dart';
 import 'package:itsmylife/features/mi_dia/mi_dia_logica.dart';
 import 'package:itsmylife/features/mi_dia/pantalla_mi_dia.dart';
 import 'package:itsmylife/features/tasks/parser_voz_tarea.dart';
+import 'package:itsmylife/models/actividad_model.dart';
 import 'package:itsmylife/screens/entretenimiento.dart';
+import 'package:itsmylife/services/actividades_cache_service.dart';
 import 'package:itsmylife/services/storage_service.dart';
 import 'package:itsmylife/services/voz/limpiador_habla_disfluente.dart';
 import 'package:itsmylife/services/voz/parser_numeros_es.dart';
@@ -463,21 +465,127 @@ void main() {
       }
     });
 
-    testWidgets('En casa muestra accesos a Camino de números y Rompecabezas', (
-      tester,
-    ) async {
-      await tester.pumpWidget(const MaterialApp(home: PantallaEntretenimiento()));
-      await tester.pump();
-      await tester.tap(find.text('En casa'));
-      await tester.pumpAndSettle();
+    testWidgets(
+      'Mi tiempo libre abre directo en En casa con minijuegos arriba de recomendaciones',
+      (tester) async {
+        tester.view.physicalSize = const Size(412, 915);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
 
-      await tester.scrollUntilVisible(
-        find.byKey(const Key('juego_camino_numeros_btn')),
-        250,
-        scrollable: find.byType(Scrollable).first,
-      );
-      expect(find.byKey(const Key('juego_camino_numeros_btn')), findsOneWidget);
-      expect(find.byKey(const Key('juego_rompecabezas_btn')), findsOneWidget);
-    });
+        await tester.pumpWidget(
+          const MaterialApp(home: PantallaEntretenimiento()),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const Key('seccion_minijuegos_inicio')), findsOneWidget);
+        expect(find.byKey(const Key('juego_camino_numeros_btn')), findsOneWidget);
+        expect(find.byKey(const Key('juego_rompecabezas_btn')), findsOneWidget);
+        expect(find.text('Minecraft (Modo Creativo)'), findsOneWidget);
+
+        final topMinijuegos = tester
+            .getTopLeft(find.byKey(const Key('seccion_minijuegos_inicio')))
+            .dy;
+        final topMinecraft = tester
+            .getTopLeft(find.text('Minecraft (Modo Creativo)'))
+            .dy;
+        expect(topMinijuegos, lessThan(topMinecraft));
+      },
+    );
+
+    testWidgets(
+      'Catálogo mensual separa películas, videojuegos y actividades sin solapar géneros',
+      (tester) async {
+        ActividadesCacheService.actividadesDePrueba = const [
+          ActividadModel(
+            id: 'a1',
+            titulo: 'Taller de cerámica',
+            descripcion: 'Actividad creativa guiada.',
+            categoria: 'actividades',
+            costo: 'gratis',
+            duracionMin: 45,
+            verificada: true,
+            fuente: 'Municipalidad',
+          ),
+          ActividadModel(
+            id: 'p1',
+            titulo: 'Intensamente',
+            descripcion: 'Película sobre emociones.',
+            categoria: 'peliculas',
+            costo: 'bajo',
+            duracionMin: 95,
+            verificada: true,
+            fuente: 'iTunes Chile',
+          ),
+          ActividadModel(
+            id: 'j1',
+            titulo: 'Unpacking',
+            descripcion: 'Juego tranquilo de ordenar cajas.',
+            categoria: 'videojuegos',
+            costo: 'bajo',
+            duracionMin: 30,
+            verificada: true,
+            fuente: 'Can I Play That?',
+          ),
+        ];
+        addTearDown(() => ActividadesCacheService.actividadesDePrueba = null);
+
+        tester.view.physicalSize = const Size(412, 915);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+
+        await tester.pumpWidget(
+          const MaterialApp(home: PantallaEntretenimiento()),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('catalogo_genero_peliculas')),
+          300,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(find.byKey(const Key('catalogo_genero_peliculas')), findsOneWidget);
+
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('catalogo_genero_videojuegos')),
+          300,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(find.byKey(const Key('catalogo_genero_videojuegos')), findsOneWidget);
+
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('catalogo_genero_actividades')),
+          300,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(find.byKey(const Key('catalogo_genero_actividades')), findsOneWidget);
+
+        // El orden visual de bloques separados debe ser Películas < Videojuegos < Actividades.
+        final dyPeliculas = tester
+            .getTopLeft(find.byKey(const Key('catalogo_genero_peliculas')))
+            .dy;
+        final dyVideojuegos = tester
+            .getTopLeft(find.byKey(const Key('catalogo_genero_videojuegos')))
+            .dy;
+        final dyActividades = tester
+            .getTopLeft(find.byKey(const Key('catalogo_genero_actividades')))
+            .dy;
+        expect(dyPeliculas, lessThan(dyVideojuegos));
+        expect(dyVideojuegos, lessThan(dyActividades));
+
+        await tester.scrollUntilVisible(
+          find.text('Actividades'),
+          -300,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.tap(find.text('Actividades'));
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const Key('catalogo_genero_actividades')), findsOneWidget);
+        expect(find.byKey(const Key('catalogo_genero_peliculas')), findsNothing);
+        expect(find.byKey(const Key('catalogo_genero_videojuegos')), findsNothing);
+        expect(find.text('Taller de cerámica'), findsOneWidget);
+        expect(find.text('Intensamente'), findsNothing);
+      },
+    );
   });
 }

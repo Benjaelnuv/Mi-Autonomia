@@ -87,28 +87,74 @@ class _EstadoSeccionEntretenimientoPublico
 }
 
 // ============================================================================
-// PESTAÑA 2: JUEGOS Y TIEMPO LIBRE EN CASA
+// PESTAÑA 1: MINIJUEGOS Y TIEMPO LIBRE EN CASA (MINIJUEGOS AL PRINCIPIO)
 // ============================================================================
+class _EncabezadoSeccionOcio extends StatelessWidget {
+  const _EncabezadoSeccionOcio({
+    required this.icono,
+    required this.color,
+    required this.titulo,
+    this.subtitulo,
+  });
+
+  final IconData icono;
+  final Color color;
+  final String titulo;
+  final String? subtitulo;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      CircleAvatar(
+        radius: 18,
+        backgroundColor: color.withValues(alpha: 0.14),
+        child: Icon(icono, color: color, size: 22),
+      ),
+      const SizedBox(width: 10),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            NoSplitText(
+              titulo,
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
+            ),
+            if (subtitulo != null) ...[
+              const SizedBox(height: 2),
+              NoSplitText(
+                subtitulo!,
+                style: const TextStyle(fontSize: 15),
+              ),
+            ],
+          ],
+        ),
+      ),
+    ],
+  );
+}
+
 class _PestanaJuegos extends StatelessWidget {
   const _PestanaJuegos();
 
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: const [
-        NoSplitText(
-          'Juegos y entretenimiento actual',
-          style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
-        ),
-        SizedBox(height: 6),
-        NoSplitText(
-          'Recomendaciones actualizadas desde Firestore y juegos accesibles a tu ritmo.',
-          style: TextStyle(fontSize: 16),
-        ),
-        SizedBox(height: 14),
+        // 1. Minijuegos jugables primero: acceso inmediato sin tener que buscar.
+        _TarjetaJuegosInteractivos(),
+        SizedBox(height: 10),
         _TarjetaMonedaPremio(),
-        SizedBox(height: 12),
+        SizedBox(height: 16),
+        // 2. Videojuegos recomendados (separados de otras actividades).
+        _EncabezadoSeccionOcio(
+          icono: Icons.sports_esports_rounded,
+          color: Color(0xFF4F46E5),
+          titulo: 'Videojuegos recomendados',
+          subtitulo: 'Juegos tranquilos para consola, PC o celular.',
+        ),
+        SizedBox(height: 10),
         _TarjetaActividadOcio(
           titulo: 'Minecraft (Modo Creativo)',
           icono: Icons.grid_view_rounded,
@@ -116,12 +162,6 @@ class _PestanaJuegos extends StatelessWidget {
           tipo: 'Construcción libre · Consola, PC y celular',
           consejo: 'En modo Creativo no hay monstruos ni apuro. Construye tu casa o ciudad bloque a bloque a tu propio ritmo.',
         ),
-        SizedBox(height: 12),
-        // Catálogo mensual en caché + Firestore (`actividades`: películas,
-        // videojuegos accesibles y actividades).
-        _SeccionActividadesFirestore(),
-        SizedBox(height: 12),
-        _TarjetaJuegosInteractivos(),
         SizedBox(height: 12),
         _TarjetaActividadOcio(
           titulo: 'Stardew Valley / Animal Crossing',
@@ -132,19 +172,27 @@ class _PestanaJuegos extends StatelessWidget {
         ),
         SizedBox(height: 12),
         _TarjetaActividadOcio(
-          titulo: 'Just Dance 2025 / Coreografías',
-          icono: Icons.music_note_rounded,
-          color: Color(0xFFEC4899),
-          tipo: 'Baile y movimiento · Música actual',
-          consejo: 'Baila siguiendo la pantalla con canciones actuales. Ideal para mover el cuerpo y pasarlo bien.',
-        ),
-        SizedBox(height: 12),
-        _TarjetaActividadOcio(
           titulo: 'Mario Kart (Conducción asistida)',
           icono: Icons.sports_motorsports_rounded,
           color: kRed,
           tipo: 'Carreras accesibles en equipo',
           consejo: 'Activa el volante inteligente y aceleración automática para disfrutar carreras con amigos o familia.',
+        ),
+        SizedBox(height: 20),
+        // 3. Arte, baile y mente en casa.
+        _EncabezadoSeccionOcio(
+          icono: Icons.palette_rounded,
+          color: Color(0xFF8B5CF6),
+          titulo: 'Arte, baile y mente en casa',
+          subtitulo: 'Opciones para moverte, crear y descansar.',
+        ),
+        SizedBox(height: 10),
+        _TarjetaActividadOcio(
+          titulo: 'Just Dance 2025 / Coreografías',
+          icono: Icons.music_note_rounded,
+          color: Color(0xFFEC4899),
+          tipo: 'Baile y movimiento · Música actual',
+          consejo: 'Baila siguiendo la pantalla con canciones actuales. Ideal para mover el cuerpo y pasarlo bien.',
         ),
         SizedBox(height: 12),
         _TarjetaActividadOcio(
@@ -162,6 +210,9 @@ class _PestanaJuegos extends StatelessWidget {
           tipo: 'Arte y descanso mental',
           consejo: 'Colorear por números o crear dibujos en pixel art ayuda a descansar la mente al final del día.',
         ),
+        Divider(height: 24),
+        // 4. Catálogo mensual separado por género (al final, sin solaparse).
+        _SeccionActividadesFirestore(),
       ],
     );
   }
@@ -177,20 +228,21 @@ class _TarjetaJuegosInteractivos extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     const acento = Color(0xFF4F46E5);
     return Card(
+      key: const Key('seccion_minijuegos_inicio'),
       color: isDark ? const Color(0xFF1E1B4B) : const Color(0xFFEEF2FF),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
         side: const BorderSide(color: acento, width: 2),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const Row(
               children: [
-                Icon(Icons.extension_rounded, color: acento, size: 28),
-                SizedBox(width: 10),
+                Icon(Icons.extension_rounded, color: acento, size: 26),
+                SizedBox(width: 8),
                 Expanded(
                   child: NoSplitText(
                     'Minijuegos para jugar aquí',
@@ -199,7 +251,12 @@ class _TarjetaJuegosInteractivos extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 4),
+            const NoSplitText(
+              'Toca un juego para empezar de inmediato, a tu ritmo.',
+              style: TextStyle(fontSize: 15),
+            ),
+            const SizedBox(height: 8),
             FilaAdaptable(
               children: [
                 BotonArmonioso(
@@ -286,6 +343,42 @@ class _EstadoSeccionActividadesFirestore
     _ => 'Actividad',
   };
 
+  static String _tituloPluralGrupo(String grupo) => switch (grupo) {
+    'peliculas' => 'Películas',
+    'videojuegos' => 'Videojuegos',
+    _ => 'Actividades',
+  };
+
+  Widget _subencabezadoGenero(String grupo, int cantidad) {
+    final color = _colorDe(grupo);
+    return Container(
+      key: Key('catalogo_genero_$grupo'),
+      margin: const EdgeInsets.only(top: 6, bottom: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withValues(alpha: 0.45)),
+      ),
+      child: Row(
+        children: [
+          Icon(_iconoDe(grupo), color: color, size: 22),
+          const SizedBox(width: 8),
+          Flexible(
+            child: NoSplitText(
+              '${_tituloPluralGrupo(grupo)} ($cantidad)',
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w900,
+                color: color,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _botonFiltro(String id, String etiqueta) {
     final activo = _filtro == id;
     const color = Color(0xFF4F46E5);
@@ -328,9 +421,14 @@ class _EstadoSeccionActividadesFirestore
         final items = snapshot.data ?? ActividadesCacheService.datosIniciales;
         if (items.isEmpty) return const SizedBox.shrink();
 
-        final filtrados = _filtro == 'todas'
-            ? items
-            : items.where((a) => _grupoDe(a) == _filtro).toList();
+        final ordenGrupos = _filtro == 'todas'
+            ? const ['peliculas', 'videojuegos', 'actividades']
+            : [_filtro];
+        final grupos = <String, List<ActividadModel>>{
+          for (final g in ordenGrupos)
+            g: items.where((a) => _grupoDe(a) == g).toList(),
+        };
+        final hayElementos = grupos.values.any((lista) => lista.isNotEmpty);
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -341,7 +439,7 @@ class _EstadoSeccionActividadesFirestore
             ),
             const SizedBox(height: 6),
             const NoSplitText(
-              'Catálogo actualizado cada mes y guardado en caché para ver sin internet.',
+              'Separado por tema para que encuentres rápido lo que buscas.',
               style: TextStyle(fontSize: 16),
             ),
             const SizedBox(height: 10),
@@ -360,7 +458,7 @@ class _EstadoSeccionActividadesFirestore
               ),
             ),
             const SizedBox(height: 12),
-            if (filtrados.isEmpty)
+            if (!hayElementos)
               const Card(
                 child: Padding(
                   padding: EdgeInsets.all(16),
@@ -370,28 +468,31 @@ class _EstadoSeccionActividadesFirestore
                   ),
                 ),
               ),
-            for (var i = 0; i < filtrados.length; i++) ...[
-              Builder(
-                builder: (_) {
-                  final a = filtrados[i];
-                  final grupo = _grupoDe(a);
-                  final detalles = <String>[
-                    _etiquetaGrupo(grupo),
-                    if (a.costo.isNotEmpty) a.costo,
-                    if (a.duracionMin > 0) '~${a.duracionMin} min',
-                    if (a.fuente.isNotEmpty) a.fuente,
-                  ].join(' · ');
-                  return _TarjetaActividadOcio(
-                    titulo: a.titulo,
-                    icono: _iconoDe(grupo),
-                    color: _colorDe(grupo),
-                    tipo: detalles,
-                    consejo: a.descripcion,
-                  );
-                },
-              ),
-              if (i < filtrados.length - 1) const SizedBox(height: 12),
-            ],
+            for (final grupo in ordenGrupos)
+              if ((grupos[grupo] ?? const []).isNotEmpty) ...[
+                _subencabezadoGenero(grupo, grupos[grupo]!.length),
+                for (var i = 0; i < grupos[grupo]!.length; i++) ...[
+                  Builder(
+                    builder: (_) {
+                      final a = grupos[grupo]![i];
+                      final detalles = <String>[
+                        _etiquetaGrupo(grupo),
+                        if (a.costo.isNotEmpty) a.costo,
+                        if (a.duracionMin > 0) '~${a.duracionMin} min',
+                        if (a.fuente.isNotEmpty) a.fuente,
+                      ].join(' · ');
+                      return _TarjetaActividadOcio(
+                        titulo: a.titulo,
+                        icono: _iconoDe(grupo),
+                        color: _colorDe(grupo),
+                        tipo: detalles,
+                        consejo: a.descripcion,
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                ],
+              ],
           ],
         );
       },

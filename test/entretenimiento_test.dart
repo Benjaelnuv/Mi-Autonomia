@@ -86,6 +86,8 @@ void main() {
     await tester.tap(find.text('En casa'));
     await tester.pump();
     expect(find.text('Minecraft (Modo Creativo)'), findsOneWidget);
+    await tester.ensureVisible(find.text('Escuchar').first);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Escuchar').first);
     await tester.pump();
     expect(frases, isNotEmpty);

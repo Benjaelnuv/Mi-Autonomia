@@ -13,8 +13,9 @@
   <img src="https://img.shields.io/badge/Flutter-3.47%2B-02569B?style=for-the-badge&logo=flutter&logoColor=white" alt="Flutter 3.47+" />
   <img src="https://img.shields.io/badge/Dart-3.13%2B-0175C2?style=for-the-badge&logo=dart&logoColor=white" alt="Dart 3.13+" />
   <img src="https://img.shields.io/badge/Android-ARM64%20%7C%20ARMv7-3DDC84?style=for-the-badge&logo=android&logoColor=black" alt="Android" />
-  <img src="https://img.shields.io/badge/Pruebas-551%20aprobadas-1B7A36?style=for-the-badge" alt="551 pruebas aprobadas" />
-  <img src="https://img.shields.io/badge/APK%20Release-~21%20MB-0369A1?style=for-the-badge" alt="APK ~21 MB" />
+  <img src="https://img.shields.io/badge/Pruebas-597%20aprobadas-1B7A36?style=for-the-badge" alt="597 pruebas aprobadas" />
+  <img src="https://img.shields.io/badge/APK%20Release-~23.8%20MB-0369A1?style=for-the-badge" alt="APK ~23.8 MB" />
+  <img src="https://img.shields.io/badge/Derechos-APM%20%26%20USS%20(VCM)-4F46E5?style=for-the-badge" alt="Derechos Corporación Apertura para el Mañana y Universidad San Sebastián" />
 </p>
 
 <p>
@@ -43,7 +44,7 @@ La mayoría de las apps de productividad asumen lectura rápida, menús densos y
 - **Comprensión sin fricción:** lenguaje directo y respetuoso para adultos en segunda persona, botones táctiles mínimos de `48–56 dp`, cero palabras partidas (`NoSplitText`) y relojes 100 % digitales.
 - **Voz humana y dictado universal:** motor TTS neural local optimizado para español de Chile (`"mil pesos"`, `"Línea 4 A"`, `"una en punto"`) y botón de dictado voz a texto disponible en cada campo de escritura no secreto.
 - **Offline-First y privacidad:** agenda, dinero, remedios, pictogramas y guía del Metro de Santiago funcionan sin internet guardando la información en el propio teléfono.
-- **Fluidez y batería real:** arquitectura de `0 FPS` en reposo, soporte adaptativo `60 / 120 Hz` LTPO en Android y APK optimizado de ~21 MB.
+- **Fluidez y batería real:** arquitectura de `0 FPS` en reposo, soporte adaptativo `60 / 120 Hz` LTPO en Android y APK optimizado de ~23.8 MB.
 
 ---
 
@@ -55,9 +56,9 @@ La mayoría de las apps de productividad asumen lectura rápida, menús densos y
 | **Mis tareas (`Mi día`)** | Planificación diaria y **multi-semana (`-4` a `+12` semanas)** con indicadores de días ocupados, creación inclusiva por **dibujos, voz o texto**, **5 sonidos personalizados por categoría** con vista previa y rutinas paso a paso con alarma a pantalla completa. |
 | **Mis pictogramas** | Comunicador visual 100 % offline con lectura en voz alta en 1 toque, tarjetas personalizables por voz o texto y **Guía de viaje del Metro de Santiago** (las 7 líneas con menor cantidad de combinaciones). |
 | **Mi salud** | Control de hidratación con meta diaria personalizable y respuesta desde la notificación, registro de comidas, **Mis remedios** con foto de caja/pastilla y alerta sonora dedicada, contador de pasos, sueño y **Mi ciclo** opcional. |
-| **Mi calendario** | Agenda mensual sincronizada con *Mi día*, feriados oficiales de Chile, eventos con aviso anticipado y **turnos laborales o cubiertos puntuales de 1 día**. |
+| **Mi calendario** | Agenda mensual sincronizada con *Mi día*, feriados oficiales de Chile, **cumpleaños destacado con celebración especial**, eventos con aviso anticipado y **turnos laborales flexibles por día o cubiertos puntuales**. |
 | **Mi dinero** | Gestión intuitiva por **semáforo** (verde ingresos, amarillo metas de ahorro, rojo gastos/retiros) y **Calculadora de vuelto en pesos chilenos (CLP)** con billetes y monedas reales. |
-| **Mi tiempo libre** | Panoramas en Santiago, catálogo **En casa** con respaldo offline, mapa de ubicación y acceso directo a **Pedir ayuda (SOS)**. |
+| **Mi tiempo libre** | Minijuegos accesibles al inicio (**Camino de números** y **Rompecabezas**), recomendaciones y catálogo mensual **separados por género**, panoramas en Santiago, mapa de ubicación y acceso directo a **Pedir ayuda (SOS)**. |
 | **Mi asistente** | Consultas por voz con detección automática de silencio o escritura sobre clima, agenda, ahorros, agua y turnos, con acciones confirmables en 1 toque y aviso **Sin conexión**. |
 
 ---
@@ -110,7 +111,7 @@ Mi_Autonomia_Kirksaso/
 │   ├── screens/                        # Pantallas principales y hojas modales modularizadas
 │   ├── services/                       # Notificaciones, sonidos, TTS/STT, actualización in-app, pasos y clima
 │   └── shared/                         # Sistema de diseño armonioso, selector horario digital y dictado por voz
-└── test/                               # 551 pruebas (unitarias, caja negra, estabilidad, accesibilidad y zero-overflow)
+└── test/                               # 597 pruebas (unitarias, caja negra, estabilidad, accesibilidad y zero-overflow)
 ```
 
 </details>
@@ -120,8 +121,8 @@ Mi_Autonomia_Kirksaso/
 ## Ingeniería, accesibilidad y calidad
 
 - **Estándar verificable:** pruebas automatizadas de no desborde en anchos de `320 dp`, `360 dp` y `412 dp` escalando tipografía desde `1.0x` hasta `2.0x`.
-- **Calidad estática y funcional:** `flutter analyze` con **0 problemas** y **551 / 551 pruebas aprobadas**, incluyendo validación estructural `RemoteViews` de los layouts Android.
-- **Empaquetado optimizado:** minificación y reducción de recursos con R8 (`android/app/proguard-rules.pro`), compresión de librerías `.so`, filtrado de recursos al español y separación de símbolos de depuración (`~21 MB`).
+- **Calidad estática y funcional:** `flutter analyze` con **0 problemas** y **597 / 597 pruebas aprobadas**, incluyendo validación estructural `RemoteViews` de los layouts Android.
+- **Empaquetado optimizado:** minificación y reducción de recursos con R8 (`android/app/proguard-rules.pro`), compresión de librerías `.so`, filtrado de recursos al español y separación de símbolos de depuración (`~23.8 MB`).
 
 ---
 
@@ -152,13 +153,13 @@ flutter pub get
 # 2. Ejecutar en dispositivo o emulador
 flutter run
 
-# 3. Análisis estático y batería completa de pruebas (551 tests)
+# 3. Análisis estático y batería completa de pruebas (597 tests)
 flutter analyze
 flutter test
 ```
 
 <details>
-<summary><strong>Compilar APK de producción optimizado (~21 MB)</strong></summary>
+<summary><strong>Compilar APK de producción optimizado (~23.8 MB)</strong></summary>
 
 ```bash
 flutter build apk --release \
@@ -183,6 +184,12 @@ El instalador final queda en `build/app/outputs/flutter-apk/app-release.apk`.
 
 ---
 
+## Derechos y titularidad
+
+Los derechos institucionales de uso, distribución, mantenimiento y evolución de **It's My Life — Mi Autonomía** se encuentran otorgados formalmente a la **Corporación Apertura para el Mañana (APM)** junto con la **Universidad San Sebastián (USS — Vinculación con el Medio)** en el marco del proyecto colaborativo VCM. Consulta los términos completos en [`LICENSE`](LICENSE).
+
+---
+
 <div align="center">
-  <sub>Construido con enfoque en accesibilidad cognitiva, autonomía y trato digno · Proyecto de Vinculación con el Medio</sub>
+  <sub>© 2026 Corporación Apertura para el Mañana (APM) · Universidad San Sebastián (USS) — Vinculación con el Medio · Accesibilidad cognitiva, autonomía y trato digno</sub>
 </div>
