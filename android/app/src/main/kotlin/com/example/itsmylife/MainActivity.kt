@@ -24,6 +24,7 @@ import androidx.core.content.FileProvider
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
+import io.flutter.FlutterInjector
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
@@ -204,7 +205,7 @@ class MainActivity : FlutterFragmentActivity() {
                         val velocidad =
                             call.argument<Number>("velocidad")?.toDouble() ?: 1.0
                         result.success(
-                            reproducirVozPregrabada(flutterEngine, asset, velocidad)
+                            reproducirVozPregrabada(asset, velocidad)
                         )
                     }
                     "detener" -> {
@@ -685,7 +686,6 @@ class MainActivity : FlutterFragmentActivity() {
     }
 
     private fun reproducirVozPregrabada(
-        flutterEngine: FlutterEngine,
         asset: String,
         velocidad: Double
     ): Boolean {
@@ -697,7 +697,7 @@ class MainActivity : FlutterFragmentActivity() {
         }
         return try {
             detenerVozPregrabada()
-            val lookupKey = flutterEngine.flutterLoader.getLookupKeyForAsset(asset)
+            val lookupKey = FlutterInjector.instance().flutterLoader().getLookupKeyForAsset(asset)
             val afd = assets.openFd(lookupKey)
             val player = MediaPlayer()
             try {
