@@ -143,6 +143,8 @@ void main() {
       final mas = find.byKey(const Key('meta_agua_mas'));
       await tester.scrollUntilVisible(mas, 200,
           scrollable: find.byType(Scrollable).first);
+      await tester.ensureVisible(mas);
+      await tester.pump();
       await tester.tap(mas);
       await tester.tap(mas); // doble toque sin querer
       await tester.pump();

@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 
 import '../../core/state.dart';
 import 'speech_text_normalizer.dart';
+import 'voces_pregrabadas.dart';
 
 /// Firma de una voz inyectable (pruebas o pantallas sin voz).
 typedef Hablar = Future<void> Function(String texto);
@@ -46,6 +48,13 @@ class TtsService {
   @visibleForTesting
   static Hablar? hablarDePrueba;
 
+  /// Reemplazo para pruebas de reproducción de audios MP3 pregrabados.
+  @visibleForTesting
+  static Future<bool> Function(String asset, double velocidad)?
+  reproducirPregrabadoDePrueba;
+
+  static const MethodChannel _canalVoz = MethodChannel('itsmylife/voz');
+
   /// Motor preferido en Android: Google Speech Recognition & Synthesis usa
   /// voces neurales livianas locales optimizadas por hardware (bajo calor).
   static const String _motorGoogleAndroid = 'com.google.android.tts';
@@ -62,6 +71,7 @@ class TtsService {
   Future<FlutterTts>? _inicializando;
   bool _listo = false;
   bool _hablando = false;
+  bool _pregrabadoActivo = false;
   double? _velocidadAplicada;
   String? _vozAplicada;
   List<VozEspanol>? _vocesCacheadas;
@@ -272,7 +282,8 @@ class TtsService {
       _velocidadAplicada = velocidad;
     }
 
-    final preferida = appState.vozPreferida;
+    final preferidaBruta = appState.vozPreferida;
+    final preferida = esVozPregrabada(preferidaBruta) ? null : preferidaBruta;
     if (preferida != null && preferida != _vozAplicada) {
       final voces = await _cargarVocesUnaVez(tts);
       VozEspanol? encontrada;
@@ -322,6 +333,28 @@ class TtsService {
     _ultimoTexto = limpio;
     _ultimoDisparo = ahora;
 
+    final assetPregrabado = resolverAssetPregrabado(
+      appState.vozPreferida,
+      limpio,
+    );
+    if (assetPregrabado != null) {
+      try {
+        await _tts?.stop();
+      } catch (_) {
+        // Sin síntesis activa.
+      }
+      _hablando = false;
+      final factorVelocidad =
+          (appState.velocidadVoz * 2.0).clamp(0.5, 1.5).toDouble();
+      if (await _reproducirPregrabado(assetPregrabado, factorVelocidad)) {
+        _hablando = true;
+        _pregrabadoActivo = true;
+        return;
+      }
+    }
+
+    await _detenerPregrabado();
+
     try {
       final tts = await _motor();
       if (_hablando) {
@@ -336,9 +369,39 @@ class TtsService {
     }
   }
 
+  Future<bool> _reproducirPregrabado(String asset, double velocidad) async {
+    final prueba = reproducirPregrabadoDePrueba;
+    if (prueba != null) return prueba(asset, velocidad);
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+      return false;
+    }
+    try {
+      return await _canalVoz.invokeMethod<bool>('reproducirAsset', {
+            'asset': asset,
+            'velocidad': velocidad,
+          }) ??
+          false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> _detenerPregrabado() async {
+    if (!_pregrabadoActivo) return;
+    _pregrabadoActivo = false;
+    if (reproducirPregrabadoDePrueba != null) return;
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      await _canalVoz.invokeMethod<bool>('detener');
+    } catch (_) {
+      // Sin canal nativo en entorno de pruebas.
+    }
+  }
+
   /// Detiene inmediatamente la locución y libera la síntesis activa.
   Future<void> detener() async {
     _hablando = false;
+    await _detenerPregrabado();
     try {
       await _tts?.stop();
     } catch (_) {

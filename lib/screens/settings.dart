@@ -9,6 +9,7 @@ import '../core/theme.dart';
 import '../services/actualizacion_service.dart';
 import '../services/contactos_service.dart';
 import '../services/voz/tts_service.dart';
+import '../services/voz/voces_pregrabadas.dart';
 import '../shared/base/base.dart';
 import '../shared/widgets/boton_dictado_input.dart';
 import '../shared/widgets/easter_egg_pixel_art.dart';
@@ -524,37 +525,70 @@ class _EstadoAjustesVoz extends State<_AjustesVoz> {
                       ),
               ),
             ),
-            if (_voces.length > 1) ...[
-              const SizedBox(height: 12),
-              const NoSplitText(
-                'Tipo de voz:',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-              ),
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
+            const SizedBox(height: 12),
+            const NoSplitText(
+              'Voces pregrabadas (Chile · sin internet):',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final v in kVocesPregrabadas)
                   ChoiceChip(
-                    label: const Text('Automática (más natural)'),
-                    selected: preferida == null,
+                    key: Key('voz_pregrabada_${v.carpeta}'),
+                    label: Text(v.nombreCorto),
+                    selected: preferida == v.id,
                     onSelected: (_) {
                       HapticFeedback.selectionClick();
-                      appState.setVozPreferida(null);
+                      appState.setVozPreferida(v.id);
                     },
                   ),
-                  for (final v in _voces)
-                    ChoiceChip(
-                      label: Text(v.etiqueta),
-                      selected: preferida == v.nombre,
-                      onSelected: (_) {
-                        HapticFeedback.selectionClick();
-                        appState.setVozPreferida(v.nombre);
-                      },
-                    ),
-                ],
+              ],
+            ),
+            if (esVozPregrabada(preferida)) ...[
+              const SizedBox(height: 6),
+              NoSplitText(
+                'Usa voz pregrabada en pictogramas, SOS y tareas rápidas. Para frases nuevas usa Google TTS.',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.onSurface.withValues(alpha: 0.78),
+                ),
               ),
             ],
+            const SizedBox(height: 12),
+            const NoSplitText(
+              'Voces de Google (del teléfono):',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                ChoiceChip(
+                  key: const Key('voz_google_auto'),
+                  label: const Text('Google (Auto)'),
+                  selected: preferida == null,
+                  onSelected: (_) {
+                    HapticFeedback.selectionClick();
+                    appState.setVozPreferida(null);
+                  },
+                ),
+                for (final v in _voces)
+                  ChoiceChip(
+                    label: Text(v.etiqueta),
+                    selected: preferida == v.nombre,
+                    onSelected: (_) {
+                      HapticFeedback.selectionClick();
+                      appState.setVozPreferida(v.nombre);
+                    },
+                  ),
+              ],
+            ),
             const SizedBox(height: 10),
             BotonArmonioso(
               texto: 'Probar la voz',
@@ -563,7 +597,9 @@ class _EstadoAjustesVoz extends State<_AjustesVoz> {
               variante: VarianteBoton.tonal,
               compacto: true,
               alTocar: () => TtsService.instancia.hablar(
-                'Hola, así suena mi voz al $porcentaje por ciento. Puedo leerte tus tareas, el clima y tus rutas.',
+                esVozPregrabada(preferida)
+                    ? kFrasePruebaVozPregrabada
+                    : 'Hola, así suena mi voz al $porcentaje por ciento. Puedo leerte tus tareas, el clima y tus rutas.',
               ),
             ),
           ],

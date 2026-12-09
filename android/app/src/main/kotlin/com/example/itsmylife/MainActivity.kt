@@ -47,6 +47,7 @@ class MainActivity : FlutterFragmentActivity() {
         private const val CANAL_ACTUALIZACION = "itsmylife/actualizacion"
         private const val CANAL_ACTUALIZACION_PROGRESO = "itsmylife/actualizacion_progreso"
         private const val CANAL_SONIDOS = "itsmylife/sonidos"
+        private const val CANAL_VOZ = "itsmylife/voz"
         private const val CODIGO_PERMISO_LLAMADA = 4201
         private const val CODIGO_ELEGIR_CONTACTO = 4202
         private const val TOPE_ALTA_FRECUENCIA_HZ = 120.5f
@@ -63,6 +64,7 @@ class MainActivity : FlutterFragmentActivity() {
     private var preferirAltaFrecuencia: Boolean = true
     private var resultadoContactoPendiente: MethodChannel.Result? = null
     private var previewPlayer: MediaPlayer? = null
+    private var vozPlayer: MediaPlayer? = null
     private val mainHandler = Handler(Looper.getMainLooper())
     @Volatile
     private var progresoSink: EventChannel.EventSink? = null
@@ -188,6 +190,25 @@ class MainActivity : FlutterFragmentActivity() {
                     }
                     "detenerPreview" -> {
                         detenerSonidoPreview()
+                        result.success(true)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CANAL_VOZ)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "reproducirAsset" -> {
+                        val asset = call.argument<String>("asset") ?: ""
+                        val velocidad =
+                            call.argument<Number>("velocidad")?.toDouble() ?: 1.0
+                        result.success(
+                            reproducirVozPregrabada(flutterEngine, asset, velocidad)
+                        )
+                    }
+                    "detener" -> {
+                        detenerVozPregrabada()
                         result.success(true)
                     }
                     else -> result.notImplemented()
@@ -608,6 +629,7 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun onDestroy() {
         detenerSonidoPreview()
+        detenerVozPregrabada()
         super.onDestroy()
     }
 
@@ -650,6 +672,83 @@ class MainActivity : FlutterFragmentActivity() {
     private fun detenerSonidoPreview() {
         val player = previewPlayer ?: return
         previewPlayer = null
+        try {
+            if (player.isPlaying) {
+                player.stop()
+            }
+        } catch (_: Throwable) {
+        }
+        try {
+            player.release()
+        } catch (_: Throwable) {
+        }
+    }
+
+    private fun reproducirVozPregrabada(
+        flutterEngine: FlutterEngine,
+        asset: String,
+        velocidad: Double
+    ): Boolean {
+        if (!asset.startsWith("assets/voces/") ||
+            !asset.endsWith(".mp3") ||
+            asset.contains("..")
+        ) {
+            return false
+        }
+        return try {
+            detenerVozPregrabada()
+            val lookupKey = flutterEngine.flutterLoader.getLookupKeyForAsset(asset)
+            val afd = assets.openFd(lookupKey)
+            val player = MediaPlayer()
+            try {
+                player.setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build()
+                )
+                player.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+            } finally {
+                try {
+                    afd.close()
+                } catch (_: Throwable) {
+                }
+            }
+            player.setOnCompletionListener { liberarVozPlayer(it) }
+            player.setOnErrorListener { mp, _, _ ->
+                liberarVozPlayer(mp)
+                true
+            }
+            player.prepare()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                try {
+                    val speed = velocidad.toFloat().coerceIn(0.5f, 1.5f)
+                    player.playbackParams = player.playbackParams.setSpeed(speed)
+                } catch (_: Throwable) {
+                }
+            }
+            player.start()
+            vozPlayer = player
+            true
+        } catch (_: Throwable) {
+            detenerVozPregrabada()
+            false
+        }
+    }
+
+    private fun liberarVozPlayer(player: MediaPlayer) {
+        try {
+            player.release()
+        } catch (_: Throwable) {
+        }
+        if (vozPlayer === player) {
+            vozPlayer = null
+        }
+    }
+
+    private fun detenerVozPregrabada() {
+        val player = vozPlayer ?: return
+        vozPlayer = null
         try {
             if (player.isPlaying) {
                 player.stop()
