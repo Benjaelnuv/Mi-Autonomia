@@ -153,4 +153,47 @@ void main() {
       }
     }
   }
+
+  testWidgets('MarcaInstitucional en claro usa logos claros y sin texto USS × APM', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.construir(),
+        home: const Scaffold(body: MarcaInstitucional()),
+      ),
+    );
+
+    final rutasAssets = tester
+        .widgetList<Image>(find.byType(Image))
+        .map((img) => img.image)
+        .whereType<AssetImage>()
+        .map((asset) => asset.assetName)
+        .toList();
+
+    expect(rutasAssets, contains('assets/logo.png'));
+    expect(rutasAssets, contains('assets/logos/uss_vcm.png'));
+    expect(rutasAssets, contains('assets/logos/apm.png'));
+    expect(find.text('USS × APM'), findsNothing);
+  });
+
+  testWidgets('MarcaInstitucional en oscuro usa logos oscuros', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.construir(oscuro: true),
+        home: const Scaffold(body: MarcaInstitucional()),
+      ),
+    );
+
+    final rutasAssets = tester
+        .widgetList<Image>(find.byType(Image))
+        .map((img) => img.image)
+        .whereType<AssetImage>()
+        .map((asset) => asset.assetName)
+        .toList();
+
+    expect(rutasAssets, contains('assets/logo.png'));
+    expect(rutasAssets, contains('assets/logos/uss_vcm_dark.png'));
+    expect(rutasAssets, contains('assets/logos/apm_dark.png'));
+  });
 }

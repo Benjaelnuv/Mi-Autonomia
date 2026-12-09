@@ -123,26 +123,85 @@ class MarcaInstitucional extends StatelessWidget {
   const MarcaInstitucional({super.key});
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 18, bottom: 4),
-    child: Wrap(
-      alignment: WrapAlignment.center,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 8,
-      children: [
-        Image.asset('assets/logo.png', width: 28, height: 28),
-        Text(
-          'USS × APM',
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w800,
-            color: Theme.of(context).colorScheme.onSurface
-                .withValues(alpha: 0.7),
+  Widget build(BuildContext context) {
+    final oscuro = Theme.of(context).brightness == Brightness.dark;
+    final logoUss = oscuro
+        ? 'assets/logos/uss_vcm_dark.png'
+        : 'assets/logos/uss_vcm.png';
+    final logoApm = oscuro
+        ? 'assets/logos/apm_dark.png'
+        : 'assets/logos/apm.png';
+    final separador = Container(
+      width: 1,
+      height: 18,
+      color: oscuro ? Colors.white24 : const Color(0xFFCBD5E1),
+    );
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 18, bottom: 4),
+      child: Center(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            color: oscuro
+                ? Colors.white.withValues(alpha: 0.06)
+                : Colors.black.withValues(alpha: 0.035),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: oscuro ? Colors.white12 : const Color(0xFFE2E8F0),
+            ),
+          ),
+          child: Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              Image.asset('assets/logo.png', width: 22, height: 22),
+              separador,
+              Semantics(
+                label: 'Universidad San Sebastián, Vinculación con el Medio',
+                image: true,
+                excludeSemantics: true,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: 132,
+                    maxHeight: 26,
+                  ),
+                  child: Image.asset(
+                    logoUss,
+                    fit: BoxFit.contain,
+                    filterQuality: FilterQuality.high,
+                  ),
+                ),
+              ),
+              Container(
+                width: 1,
+                height: 16,
+                color: oscuro ? Colors.white24 : const Color(0xFFCBD5E1),
+              ),
+              Semantics(
+                label: 'APM, Apertura Para el Mañana',
+                image: true,
+                excludeSemantics: true,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: 84,
+                    maxHeight: 24,
+                  ),
+                  child: Image.asset(
+                    logoApm,
+                    fit: BoxFit.contain,
+                    filterQuality: FilterQuality.high,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
-      ],
-    ),
-  );
+      ),
+    );
+  }
 }
 
 /// SpriteDecorativo en pixel art (`assets/sprites/name.png`).
