@@ -150,7 +150,10 @@ extension _AsistenteContextoLocal on _AsistentePopUpState {
       respaldoLocal =
           '¡Hoy es un gran día! Puedes dar un paseo por el parque con amigos, escuchar tu música preferida, dibujar o asistir al taller de la fundación.';
     } else if (p.contains('tarea') || p.contains('pendiente')) {
-      final pendientes = appState.tasks.where((tarea) => !tarea.done).toList();
+      final pendientes = appState
+          .tareasDeHoy()
+          .where((tarea) => !tarea.done)
+          .toList();
       respaldoLocal = pendientes.isEmpty
           ? 'No tienes tareas pendientes. ¡Muy bien!'
           : 'Te quedan ${pendientes.length} tareas: ${pendientes.map((tarea) => tarea.title).take(3).join(', ')}.';
@@ -330,11 +333,12 @@ extension _AsistenteContextoLocal on _AsistentePopUpState {
       };
     }
 
+    final tareasHoy = appState.tareasDeHoy(ahora: hoy);
     contexto['tareas'] = {
-      'total': appState.tasks.length,
-      'completadas': appState.tasksDone,
+      'total': tareasHoy.length,
+      'completadas': tareasHoy.where((t) => t.done).length,
       'pendientes': [
-        for (final tarea in appState.tasks.where((t) => !t.done)) tarea.title,
+        for (final tarea in tareasHoy.where((t) => !t.done)) tarea.title,
       ],
     };
 

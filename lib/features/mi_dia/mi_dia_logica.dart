@@ -33,7 +33,7 @@ const List<String> kAbreviaturasDia = [
 
 enum OrigenItem { tarea, rutina, evento }
 
-enum EstadoItem { hecho, atrasado, pronto, pendiente }
+enum EstadoItem { hecho, atrasado, pronto, pendiente, noCompletado }
 
 enum MomentoDia { manana, tarde, noche, sinHora }
 
@@ -85,6 +85,12 @@ bool esRemedio(String titulo, String? sprite) =>
 
 bool _mismoDia(DateTime a, DateTime b) =>
     a.year == b.year && a.month == b.month && a.day == b.day;
+
+bool esDiaPasado(DateTime dia, DateTime ahora) => DateTime(
+  dia.year,
+  dia.month,
+  dia.day,
+).isBefore(DateTime(ahora.year, ahora.month, ahora.day));
 
 /// `true` si la rutina corresponde a ese día (weekdays usa 1-7, lunes = 1).
 bool rutinaAplicaEn(Rutina rutina, DateTime dia) => switch (rutina.type) {
@@ -139,9 +145,9 @@ ItemDelDia itemDesdeEvento(EventoCalendario evento) => ItemDelDia(
 
 int _minutos(TimeOfDay? t) => t == null ? 1 << 30 : t.hour * 60 + t.minute;
 
-/// Ítems de un día. Hoy: tareas + rutinas + eventos. Otro día: solo rutinas
-/// y eventos (las tareas no tienen fecha). Los eventos que crean las
-/// rutinas en el calendario se omiten para no duplicar.
+/// Ítems de un día: tareas de esa fecha (o de hoy si son legadas sin fecha),
+/// rutinas que aplican y eventos. Los eventos que crean las rutinas en el
+/// calendario se omiten para no duplicar.
 List<ItemDelDia> itemsDelDia({
   required DateTime dia,
   required DateTime ahora,
@@ -150,7 +156,8 @@ List<ItemDelDia> itemsDelDia({
   required List<EventoCalendario> eventos,
 }) {
   final items = <ItemDelDia>[
-    if (_mismoDia(dia, ahora)) ...tareas.map(itemDesdeTarea),
+    for (final t in tareas)
+      if (t.correspondeADia(dia, referenciaHoy: ahora)) itemDesdeTarea(t),
     for (final r in rutinas)
       if (rutinaAplicaEn(r, dia)) itemDesdeRutina(r, dia),
     for (final e in eventos)
@@ -190,8 +197,15 @@ int? minutosDeAtraso(ItemDelDia item, DateTime ahora) {
   return ahora.hour * 60 + ahora.minute - (h.hour * 60 + h.minute);
 }
 
-EstadoItem estadoDe(ItemDelDia item, DateTime ahora) {
+EstadoItem estadoDe(
+  ItemDelDia item,
+  DateTime ahora, {
+  bool esDiaPasado = false,
+}) {
   if (item.hecho) return EstadoItem.hecho;
+  if (esDiaPasado && item.cuentaParaProgreso) {
+    return EstadoItem.noCompletado;
+  }
   final atraso = minutosDeAtraso(item, ahora);
   if (atraso == null) return EstadoItem.pendiente;
   // Un evento ya pasado no queda "atrasado": no es algo que se marque.
@@ -317,8 +331,13 @@ bool puedePosponer(ItemDelDia item, DateTime ahora, int vecesPospuesto) =>
     vecesPospuesto < kMaxPosponer && !superoAtrasoMaximo(item, ahora);
 
 /// Texto de la fila: "20:30 · En 16 minutos", "22:00 · Más tarde",
-/// "20:00 · Atrasado".
-String textoFila(ItemDelDia item, DateTime ahora, {required bool esHoy}) {
+/// "20:00 · Atrasado", "09:00 · No completada".
+String textoFila(
+  ItemDelDia item,
+  DateTime ahora, {
+  required bool esHoy,
+  bool esDiaPasado = false,
+}) {
   final partes = <String>[];
   final h = item.hora;
   if (h != null) {
@@ -335,6 +354,9 @@ String textoFila(ItemDelDia item, DateTime ahora, {required bool esHoy}) {
         partes.add('Más tarde');
       }
     }
+  }
+  if (esDiaPasado && item.cuentaParaProgreso) {
+    partes.add(item.hecho ? 'Completada' : 'No completada');
   }
   if (item.origen == OrigenItem.rutina && item.pasosTotales > 0) {
     partes.add('${item.pasosCompletados} de ${item.pasosTotales} pasos');
@@ -380,6 +402,13 @@ String nombreCompletoDia(DateTime d) =>
 
 String _mayuscula(String s) =>
     s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
+
+String etiquetaFechaTareaAnterior(DateTime fecha, DateTime ahora) {
+  final f = DateTime.utc(fecha.year, fecha.month, fecha.day);
+  final h = DateTime.utc(ahora.year, ahora.month, ahora.day);
+  if (h.difference(f).inDays == 1) return 'Ayer';
+  return '${_mayuscula(weekdayNames[fecha.weekday - 1])} ${fecha.day}';
+}
 
 /// "Domingo 22 de noviembre · 20:14".
 String textoFechaEncabezado(DateTime d) =>

@@ -85,7 +85,11 @@ class AgendaWidgetService {
 
   Future<void> actualizarWidget(EstadoAplicacion state) async {
     try {
-      final pendientes = state.tasks.where((t) => !t.done).toList();
+      final hoy = DateTime.now();
+      final pendientes = state
+          .tareasDeHoy(ahora: hoy)
+          .where((t) => !t.done)
+          .toList();
       final titulosPendientes = pendientes.map((t) => t.title).toList();
       final textosMostrar = pendientes.map((t) {
         if (t.time != null) {
@@ -96,7 +100,6 @@ class AgendaWidgetService {
         return t.title;
       }).toList();
 
-      final hoy = DateTime.now();
       final eventosHoy = state.eventsFor(hoy);
       final eventoTexto = eventosHoy.isNotEmpty
           ? '📅 ${eventosHoy.first.title}'
@@ -159,10 +162,11 @@ class AgendaWidgetService {
           await HomeWidget.getWidgetData<String>('widget_completed_titles');
       if (rawCompleted != null && rawCompleted.isNotEmpty) {
         final List<dynamic> completados = jsonDecode(rawCompleted);
+        final tareasHoy = state.tareasDeHoy();
         for (final title in completados) {
-          final idx = state.tasks.indexWhere((t) => t.title == title && !t.done);
+          final idx = tareasHoy.indexWhere((t) => t.title == title && !t.done);
           if (idx != -1) {
-            state.tasks[idx].done = true;
+            tareasHoy[idx].done = true;
             huboCambios = true;
           }
         }

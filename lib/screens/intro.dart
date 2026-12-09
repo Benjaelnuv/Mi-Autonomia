@@ -1,17 +1,16 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
 import '../core/state.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
 import '../shared/base/no_split_text.dart';
-import '../shared/widgets/coin_flip_widget.dart' show svgCaraAPM, svgCaraUSS;
 
-/// Presentación animada (splash): moneda "Mi Autonomía" girando, sellos de
-/// la Universidad San Sebastián (USS) y de APM, y paso automático al PIN o
-/// al inicio a los 2 segundos.
+/// Presentación animada (splash): moneda "Mi Autonomía" girando, logos
+/// oficiales de la Universidad San Sebastián (Vinculación con el Medio) y de
+/// APM (Apertura Para el Mañana), y paso automático al PIN o al inicio a los
+/// 2 segundos.
 ///
 /// Con "Reducir movimiento" la moneda queda quieta y no hay fundido.
 class PantallaPresentacion extends StatefulWidget {
@@ -80,27 +79,7 @@ class _EstadoPantallaPresentacion extends State<PantallaPresentacion>
                     style: TextStyle(fontSize: 17),
                   ),
                   const SizedBox(height: 26),
-                  const Wrap(
-                    alignment: WrapAlignment.center,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 16,
-                    runSpacing: 12,
-                    children: [
-                      _Sello(
-                        svg: svgCaraUSS,
-                        nombre: 'Universidad\nSan Sebastián',
-                      ),
-                      Text(
-                        '×',
-                        style: TextStyle(
-                          fontSize: 30,
-                          fontWeight: FontWeight.w900,
-                          color: kBlue,
-                        ),
-                      ),
-                      _Sello(svg: svgCaraAPM, nombre: 'APM'),
-                    ],
-                  ),
+                  const _LogosInstitucionales(),
                 ],
               ),
             ),
@@ -111,27 +90,67 @@ class _EstadoPantallaPresentacion extends State<PantallaPresentacion>
   }
 }
 
-class _Sello extends StatelessWidget {
-  const _Sello({required this.svg, required this.nombre});
-
-  final String svg;
-  final String nombre;
+class _LogosInstitucionales extends StatelessWidget {
+  const _LogosInstitucionales();
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      label: nombre.replaceAll('\n', ' '),
-      excludeSemantics: true,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 130),
+    final oscuro = Theme.of(context).brightness == Brightness.dark;
+    final altoContraste = appState.accessibilityHighContrast;
+
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 340),
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: altoContraste
+                ? (oscuro ? Colors.white : Colors.black)
+                : (oscuro ? const Color(0xFF334155) : const Color(0xFFE2E8F0)),
+            width: altoContraste ? 2 : 1.2,
+          ),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            SvgPicture.string(svg, width: 76, height: 76),
-            const SizedBox(height: 6),
-            NoSplitText(
-              nombre,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+            Semantics(
+              label: 'Universidad San Sebastián, Vinculación con el Medio',
+              image: true,
+              excludeSemantics: true,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 296, maxHeight: 58),
+                child: Image.asset(
+                  'assets/logos/uss_vcm.png',
+                  fit: BoxFit.contain,
+                  filterQuality: FilterQuality.high,
+                ),
+              ),
+            ),
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 12),
+              child: SizedBox(
+                width: 120,
+                child: Divider(
+                  height: 1,
+                  thickness: 1,
+                  color: Color(0xFFE2E8F0),
+                ),
+              ),
+            ),
+            Semantics(
+              label: 'APM, Apertura Para el Mañana',
+              image: true,
+              excludeSemantics: true,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 210, maxHeight: 58),
+                child: Image.asset(
+                  'assets/logos/apm.png',
+                  fit: BoxFit.contain,
+                  filterQuality: FilterQuality.high,
+                ),
+              ),
             ),
           ],
         ),

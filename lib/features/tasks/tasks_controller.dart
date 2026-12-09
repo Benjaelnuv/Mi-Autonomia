@@ -11,7 +11,8 @@ class ControladorTareas {
   ResultadoAlternarTarea toggle(ElementoTarea task) {
     state.toggleTask(task);
     if (!task.done) return ResultadoAlternarTarea.incompleta;
-    return state.tasksDone == state.tasks.length
+    return state.tasksTodayCount > 0 &&
+            state.tasksDone == state.tasksTodayCount
         ? ResultadoAlternarTarea.todasCompletadas
         : ResultadoAlternarTarea.completada;
   }

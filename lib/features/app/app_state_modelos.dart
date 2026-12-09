@@ -74,17 +74,42 @@ class ElementoTarea {
     required this.color,
     this.sprite,
     this.time,
+    DateTime? fecha,
     this.done = false,
+    this.avisoDescartado = false,
     this.notificationId,
-  });
+  }) : fecha = fecha == null
+           ? null
+           : DateTime(fecha.year, fecha.month, fecha.day);
 
   final String title;
   final IconData icon;
   final Color color;
   final String? sprite;
   final TimeOfDay? time;
+  DateTime? fecha;
   bool done;
+  bool avisoDescartado;
   int? notificationId;
+
+  /// `true` si la tarea corresponde al calendario [dia]. Si la tarea no tiene
+  /// fecha explícita (legado o pruebas), corresponde únicamente a [referenciaHoy].
+  bool correspondeADia(DateTime dia, {required DateTime referenciaHoy}) {
+    final objetivo =
+        fecha ??
+        DateTime(referenciaHoy.year, referenciaHoy.month, referenciaHoy.day);
+    return objetivo.year == dia.year &&
+        objetivo.month == dia.month &&
+        objetivo.day == dia.day;
+  }
+
+  /// `true` si la tarea tiene fecha estrictamente anterior al día de [ahora].
+  bool esDeDiaPasado(DateTime ahora) {
+    final f = fecha;
+    if (f == null) return false;
+    final hoy = DateTime(ahora.year, ahora.month, ahora.day);
+    return DateTime(f.year, f.month, f.day).isBefore(hoy);
+  }
 }
 
 // ---------------------------------------------------------------- Ahorro

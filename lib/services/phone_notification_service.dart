@@ -154,6 +154,40 @@ class PhoneNotificationService {
     }
   }
 
+  Future<int?> scheduleTaskReminder({
+    required String title,
+    required DateTime fecha,
+    required TimeOfDay time,
+    int? id,
+    TipoSonidoNotificacion? sonido,
+  }) async {
+    if (!isSupported) return null;
+    try {
+      final now = DateTime.now();
+      final scheduled = DateTime(
+        fecha.year,
+        fecha.month,
+        fecha.day,
+        time.hour,
+        time.minute,
+      );
+      if (!scheduled.isAfter(now)) return null;
+      if (!await _ensurePermission()) return null;
+      final notificationId = id ?? newNotificationId();
+      await _schedule(
+        id: notificationId,
+        title: title,
+        body: 'Es hora de tu tarea.',
+        scheduledDate: scheduled,
+        sonido: sonido ?? inferirSonidoNotificacion(title),
+      );
+      return notificationId;
+    } on Object catch (e) {
+      debugPrint('No se pudo programar el recordatorio de tarea: $e');
+      return null;
+    }
+  }
+
   Future<int?> scheduleDailyReminder({
     required String title,
     required TimeOfDay time,
@@ -321,7 +355,7 @@ class PhoneNotificationService {
     final candidatos = <({DateTime cuando, String titulo})>[];
 
     // 1. Tareas pendientes de hoy con hora.
-    for (final t in state.tasks) {
+    for (final t in state.tareasDeHoy(ahora: now)) {
       if (t.done || t.time == null) continue;
       final dt = DateTime(
         hoy.year,

@@ -213,14 +213,26 @@ class _EstadoHojaAgregarTarea extends State<_HojaAgregarTarea>
       sprite: _picked?.sprite,
       color: _picked?.color ?? kBlue,
       time: time,
+      fecha: dia,
     );
     ControladorTareas(appState).add(task);
+    final ahora = DateTime.now();
+    final horaPendienteHoy =
+        time != null &&
+        DateTime(
+          dia.year,
+          dia.month,
+          dia.day,
+          time.hour,
+          time.minute,
+        ).isAfter(ahora);
     final notificationsScheduled =
-        time == null ||
+        !horaPendienteHoy ||
         !PhoneNotificationService.instance.isSupported ||
         (task.notificationId = await PhoneNotificationService.instance
-                .scheduleDailyReminder(
+                .scheduleTaskReminder(
                   title: title,
+                  fecha: dia,
                   time: time,
                   sonido: sonidoElegido,
                 )) !=

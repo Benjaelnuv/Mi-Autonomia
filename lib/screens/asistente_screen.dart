@@ -412,6 +412,7 @@ class _AsistentePopUpState extends State<AsistentePopUp> {
             icon: Icons.task_alt_rounded,
             color: kBlue,
             time: hora,
+            fecha: DateTime.now(),
           ),
         );
       case AccionRegistrarGasto(:final monto, :final motivo):

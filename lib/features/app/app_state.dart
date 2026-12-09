@@ -973,7 +973,59 @@ class EstadoAplicacion extends ChangeNotifier {
   // Tareas
   final List<ElementoTarea> tasks = [];
 
-  int get tasksDone => tasks.where((t) => t.done).length;
+  List<ElementoTarea> tareasDelDia(
+    DateTime dia, {
+    DateTime? referenciaHoy,
+  }) {
+    final ref = referenciaHoy ?? DateTime.now();
+    return [
+      for (final t in tasks)
+        if (t.correspondeADia(dia, referenciaHoy: ref)) t,
+    ];
+  }
+
+  List<ElementoTarea> tareasDeHoy({DateTime? ahora}) {
+    final ref = ahora ?? DateTime.now();
+    return tareasDelDia(
+      DateTime(ref.year, ref.month, ref.day),
+      referenciaHoy: ref,
+    );
+  }
+
+  List<ElementoTarea> tareasNoCompletadasAnteriores({
+    DateTime? ahora,
+    bool soloSinDescartar = true,
+  }) {
+    final ref = ahora ?? DateTime.now();
+    final lista = [
+      for (final t in tasks)
+        if (t.esDeDiaPasado(ref) &&
+            !t.done &&
+            (!soloSinDescartar || !t.avisoDescartado))
+          t,
+    ];
+    lista.sort((a, b) => b.fecha!.compareTo(a.fecha!));
+    return lista;
+  }
+
+  int get tasksTodayCount => tareasDeHoy().length;
+
+  int get tasksDone => tareasDeHoy().where((t) => t.done).length;
+
+  void moverTareaAHoy(ElementoTarea t, {DateTime? ahora}) {
+    final ref = ahora ?? DateTime.now();
+    t.fecha = DateTime(ref.year, ref.month, ref.day);
+    t.avisoDescartado = false;
+    _guardarDatosPersonales();
+    notifyListeners();
+    actualizarWidgetAndroid();
+  }
+
+  void descartarAvisoTareaNoCompletada(ElementoTarea t) {
+    t.avisoDescartado = true;
+    _guardarDatosPersonales();
+    notifyListeners();
+  }
 
   void toggleTask(ElementoTarea t) {
     t.done = !t.done;
@@ -1041,6 +1093,22 @@ class EstadoAplicacion extends ChangeNotifier {
           'tasks',
         ).map(_tareaDesdeJson).whereType<ElementoTarea>(),
       );
+    final ahora = DateTime.now();
+    final hoy = DateTime(ahora.year, ahora.month, ahora.day);
+    final limite = ahora.subtract(const Duration(days: 30));
+    final limiteDia = DateTime(limite.year, limite.month, limite.day);
+    var huboCambioTareas = false;
+    for (final t in tasks) {
+      if (t.fecha == null) {
+        t.fecha = hoy;
+        huboCambioTareas = true;
+      }
+    }
+    final antesTareas = tasks.length;
+    tasks.removeWhere(
+      (t) => t.fecha != null && t.fecha!.isBefore(limiteDia),
+    );
+    if (tasks.length != antesTareas) huboCambioTareas = true;
     wishes
       ..clear()
       ..addAll(
@@ -1060,9 +1128,9 @@ class EstadoAplicacion extends ChangeNotifier {
         _leerLista(storage, 'meals').map(_comidaDesdeJson).whereType<Comida>(),
       );
     // Conserva como máximo el último mes de registro para no crecer sin límite.
-    final limite = DateTime.now().subtract(const Duration(days: 30));
     meals.removeWhere((comida) => comida.date.isBefore(limite));
-    if (storage.getString('meals') != null) {
+    if (storage.getString('meals') != null ||
+        (huboCambioTareas && storage.getString('tasks') != null)) {
       _guardarDatosPersonales();
     }
     saldoBilletera = storage.getDouble('walletBalance') ?? 0;
@@ -1106,7 +1174,9 @@ class EstadoAplicacion extends ChangeNotifier {
               'sprite': task.sprite,
               'hour': task.time?.hour,
               'minute': task.time?.minute,
+              'fecha': task.fecha?.toIso8601String(),
               'done': task.done,
+              'avisoDescartado': task.avisoDescartado,
               'notificationId': task.notificationId,
             },
         ]),
@@ -1198,6 +1268,8 @@ class EstadoAplicacion extends ChangeNotifier {
     if (title is! String || icon is! num || color is! num) return null;
     final hour = data['hour'];
     final minute = data['minute'];
+    final fechaRaw = data['fecha'];
+    final fecha = fechaRaw is String ? DateTime.tryParse(fechaRaw) : null;
     return ElementoTarea(
       title: title,
       icon: _iconoPorCodigo(icon.toInt(), fallback: Icons.star),
@@ -1206,7 +1278,9 @@ class EstadoAplicacion extends ChangeNotifier {
       time: hour is num && minute is num
           ? TimeOfDay(hour: hour.toInt(), minute: minute.toInt())
           : null,
+      fecha: fecha,
       done: data['done'] as bool? ?? false,
+      avisoDescartado: data['avisoDescartado'] as bool? ?? false,
       notificationId: (data['notificationId'] as num?)?.toInt(),
     );
   }

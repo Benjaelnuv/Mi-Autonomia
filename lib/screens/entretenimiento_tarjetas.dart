@@ -487,7 +487,8 @@ class _TarjetaMonedaPremio extends StatelessWidget {
 
   bool get _desbloqueada =>
       appState.algunaRutinaCompletadaHoy ||
-      (appState.tasks.isNotEmpty && appState.tasksDone == appState.tasks.length);
+      (appState.tasksTodayCount > 0 &&
+          appState.tasksDone == appState.tasksTodayCount);
 
   @override
   Widget build(BuildContext context) {

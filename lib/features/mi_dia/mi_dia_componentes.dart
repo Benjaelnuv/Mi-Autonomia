@@ -501,6 +501,7 @@ class _Bloque extends StatelessWidget {
     required this.abierto,
     required this.ahora,
     required this.esHoy,
+    this.esDiaPasado = false,
     required this.reduceMotion,
     required this.onAlternar,
     required this.onCheck,
@@ -512,6 +513,7 @@ class _Bloque extends StatelessWidget {
   final bool abierto;
   final DateTime ahora;
   final bool esHoy;
+  final bool esDiaPasado;
   final bool reduceMotion;
   final VoidCallback onAlternar;
   final ValueChanged<ItemDelDia> onCheck;
@@ -649,6 +651,7 @@ class _Bloque extends StatelessWidget {
                         item: item,
                         ahora: ahora,
                         esHoy: esHoy,
+                        esDiaPasado: esDiaPasado,
                         onCheck: () => onCheck(item),
                         onAbrir: () => onAbrir(item),
                         onBorrar: () => onBorrar(item),
@@ -668,6 +671,7 @@ class _FilaItem extends StatelessWidget {
     required this.item,
     required this.ahora,
     required this.esHoy,
+    this.esDiaPasado = false,
     required this.onCheck,
     required this.onAbrir,
     required this.onBorrar,
@@ -676,6 +680,7 @@ class _FilaItem extends StatelessWidget {
   final ItemDelDia item;
   final DateTime ahora;
   final bool esHoy;
+  final bool esDiaPasado;
   final VoidCallback onCheck;
   final VoidCallback onAbrir;
   final VoidCallback onBorrar;
@@ -683,11 +688,21 @@ class _FilaItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = PaletaMiDia.of(context);
-    final estado = esHoy ? estadoDe(item, ahora) : EstadoItem.pendiente;
+    final estado = esHoy
+        ? estadoDe(item, ahora)
+        : (esDiaPasado
+              ? estadoDe(item, ahora, esDiaPasado: true)
+              : EstadoItem.pendiente);
     final atrasado = estado == EstadoItem.atrasado;
+    final noCompletado = estado == EstadoItem.noCompletado;
     final pronto = estado == EstadoItem.pronto;
-    final detalle = textoFila(item, ahora, esHoy: esHoy);
-    final colorDetalle = atrasado
+    final detalle = textoFila(
+      item,
+      ahora,
+      esHoy: esHoy,
+      esDiaPasado: esDiaPasado,
+    );
+    final colorDetalle = (atrasado || noCompletado)
         ? p.rojoTexto
         : pronto
         ? p.amarilloTexto
@@ -718,9 +733,11 @@ class _FilaItem extends StatelessWidget {
                 if (detalle.isNotEmpty)
                   Row(
                     children: [
-                      if (atrasado) ...[
+                      if (atrasado || noCompletado) ...[
                         Icon(
-                          Icons.warning_amber_rounded,
+                          noCompletado
+                              ? Icons.cancel_outlined
+                              : Icons.warning_amber_rounded,
                           size: 18,
                           color: colorDetalle,
                         ),
@@ -731,7 +748,7 @@ class _FilaItem extends StatelessWidget {
                           detalle,
                           style: TextStyle(
                             fontSize: 16,
-                            fontWeight: atrasado || pronto
+                            fontWeight: atrasado || pronto || noCompletado
                                 ? FontWeight.w800
                                 : FontWeight.w500,
                             color: colorDetalle,
@@ -748,7 +765,36 @@ class _FilaItem extends StatelessWidget {
     );
 
     final Widget derecha;
-    if (item.tieneCheck) {
+    if (item.tieneCheck && esDiaPasado) {
+      derecha = Semantics(
+        label: item.hecho
+            ? '${item.titulo}, completada'
+            : '${item.titulo}, no completada',
+        excludeSemantics: true,
+        child: SizedBox(
+          width: 64,
+          height: 64,
+          child: Center(
+            child: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: item.hecho ? kVerdeBoton : p.rojoFondo,
+                border: Border.all(
+                  color: item.hecho ? kVerdeBoton : p.rojoTexto,
+                  width: 3,
+                ),
+              ),
+              child: Icon(
+                item.hecho ? Icons.check_rounded : Icons.close_rounded,
+                color: item.hecho ? Colors.white : p.rojoTexto,
+              ),
+            ),
+          ),
+        ),
+      );
+    } else if (item.tieneCheck) {
       derecha = Semantics(
         container: true,
         button: true,
@@ -811,6 +857,150 @@ class _FilaItem extends StatelessWidget {
             derecha,
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _TarjetaNoCompletadasAnteriores extends StatelessWidget {
+  const _TarjetaNoCompletadasAnteriores({
+    required this.tareas,
+    required this.ahora,
+    required this.onPasarAHoy,
+    required this.onOcultar,
+  });
+
+  final List<ElementoTarea> tareas;
+  final DateTime ahora;
+  final ValueChanged<ElementoTarea> onPasarAHoy;
+  final ValueChanged<ElementoTarea> onOcultar;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = PaletaMiDia.of(context);
+    final minAlto = altoMinimoTactil(context);
+    return Container(
+      key: const Key('mi_dia_no_completadas_anteriores'),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: p.tarjeta,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: p.rojoTexto, width: 2),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: p.rojoFondo,
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.history_rounded, size: 20, color: p.rojoTexto),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: NoSplitText(
+                    'No completadas de días anteriores',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: p.rojoTexto,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          for (final t in tareas) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: p.rojoFondo.withValues(alpha: 0.45),
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  NoSplitText(
+                    t.title,
+                    style: TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w800,
+                      color: p.texto,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  NoSplitText(
+                    '${etiquetaFechaTareaAnterior(t.fecha!, ahora)}'
+                    '${t.time != null ? ' · ${formatoHora(t.time!)}' : ''}'
+                    ' · No completada',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: p.rojoTexto,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  FilaAdaptable(
+                    children: [
+                      FilledButton.icon(
+                        onPressed: () => onPasarAHoy(t),
+                        icon: const Icon(Icons.today_rounded, size: 22),
+                        label: const NoSplitText(
+                          'Pasar a hoy',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: p.azulTexto,
+                          foregroundColor: Colors.white,
+                          minimumSize: Size(0, minAlto),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                        ),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: () => onOcultar(t),
+                        icon: const Icon(Icons.visibility_off_rounded, size: 22),
+                        label: const NoSplitText(
+                          'Ocultar',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: p.texto,
+                          side: BorderSide(color: p.secundario, width: 1.5),
+                          minimumSize: Size(0, minAlto),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }

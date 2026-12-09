@@ -277,7 +277,11 @@ Future<void> main() async {
 
   String firmaAgenda() {
     final t = appState.tasks
-        .map((e) => '${e.title}:${e.done}:${e.time?.hour}:${e.time?.minute}')
+        .map(
+          (e) =>
+              '${e.title}:${e.done}:${e.time?.hour}:${e.time?.minute}:'
+              '${e.fecha?.millisecondsSinceEpoch}',
+        )
         .join(';');
     final r = appState.routines
         .map(

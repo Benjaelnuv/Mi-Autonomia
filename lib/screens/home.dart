@@ -162,7 +162,7 @@ class PantallaInicio extends StatelessWidget {
                           key: const Key('bloque_tareas'),
                           title: 'Mis tareas',
                           subtitle:
-                              '${appState.tasksDone} de ${appState.tasks.length} listas',
+                              '${appState.tasksDone} de ${appState.tasksTodayCount} listas',
                           icon: Icons.checklist_rounded,
                           colores: AppTokens.bloqueTareas,
                           pantalla: () => const PantallaTareas(),

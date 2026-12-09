@@ -20,7 +20,7 @@ InstantaneaDia instantaneaDe(EstadoAplicacion estado, DateTime ahora) {
     metaVasos: estado.metaVasos,
     comidasCompletas: estado.slotsDone == mealSlots.length,
     tareas: [
-      for (final t in estado.tasks)
+      for (final t in estado.tareasDeHoy(ahora: ahora))
         (titulo: t.title, sprite: t.sprite, hecha: t.done),
     ],
     rutinasExitosas: [

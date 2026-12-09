@@ -279,6 +279,10 @@ class _EstadoPantallaMiDia extends State<PantallaMiDia> {
   Widget _contenido(BuildContext context, DateTime ahora) {
     final hoy = DateTime(ahora.year, ahora.month, ahora.day);
     final esHoy = _seleccionado == hoy;
+    final pasado = esDiaPasado(_seleccionado, ahora);
+    final noCompletadasAnteriores = esHoy
+        ? appState.tareasNoCompletadasAnteriores(ahora: ahora)
+        : const <ElementoTarea>[];
     final semanaBase = DateTime(
       hoy.year,
       hoy.month,
@@ -382,15 +386,20 @@ class _EstadoPantallaMiDia extends State<PantallaMiDia> {
                     child: Row(
                       children: [
                         Icon(
-                          Icons.calendar_month_rounded,
+                          pasado
+                              ? Icons.history_rounded
+                              : Icons.calendar_month_rounded,
                           size: 20,
                           color: PaletaMiDia.of(context).azulTexto,
                         ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'Planificando ${nombreCompletoDia(_seleccionado)} de '
-                            '${monthNames[_seleccionado.month - 1]}',
+                            pasado
+                                ? 'Resumen de ${nombreCompletoDia(_seleccionado)} de '
+                                      '${monthNames[_seleccionado.month - 1]}'
+                                : 'Planificando ${nombreCompletoDia(_seleccionado)} de '
+                                      '${monthNames[_seleccionado.month - 1]}',
                             style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
@@ -419,6 +428,22 @@ class _EstadoPantallaMiDia extends State<PantallaMiDia> {
                   ),
                 if ((esHoy && _listo != null) || urgente != null)
                   const SizedBox(height: 8),
+                if (esHoy && noCompletadasAnteriores.isNotEmpty) ...[
+                  _TarjetaNoCompletadasAnteriores(
+                    tareas: noCompletadasAnteriores,
+                    ahora: ahora,
+                    onPasarAHoy: (t) {
+                      HapticFeedback.selectionClick();
+                      appState.moverTareaAHoy(t, ahora: ahora);
+                      showNotice('Tarea movida a hoy.');
+                    },
+                    onOcultar: (t) {
+                      HapticFeedback.selectionClick();
+                      appState.descartarAvisoTareaNoCompletada(t);
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 if (items.isEmpty)
                   _EstadoVacio(
                     texto: esHoy
@@ -433,6 +458,7 @@ class _EstadoPantallaMiDia extends State<PantallaMiDia> {
                       abierto: _abierto(bloque),
                       ahora: ahora,
                       esHoy: esHoy,
+                      esDiaPasado: pasado,
                       reduceMotion: appState.accessibilityReduceMotion,
                       onAlternar: () => setState(
                         () => _abiertos[bloque.momento] = !_abierto(bloque),
@@ -446,18 +472,19 @@ class _EstadoPantallaMiDia extends State<PantallaMiDia> {
             ),
           ),
         ),
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
-          sliver: SliverToBoxAdapter(
-            child: BotonArmonioso(
-              texto: esHoy ? 'Agregar a mi día' : 'Agregar para este día',
-              icono: Icons.add_rounded,
-              color: PaletaMiDia.of(context).azulTexto,
-              variante: VarianteBoton.tonal,
-              alTocar: _agregar,
+        if (!pasado)
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+            sliver: SliverToBoxAdapter(
+              child: BotonArmonioso(
+                texto: esHoy ? 'Agregar a mi día' : 'Agregar para este día',
+                icono: Icons.add_rounded,
+                color: PaletaMiDia.of(context).azulTexto,
+                variante: VarianteBoton.tonal,
+                alTocar: _agregar,
+              ),
             ),
           ),
-        ),
       ],
     );
   }
