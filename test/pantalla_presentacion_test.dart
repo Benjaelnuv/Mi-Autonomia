@@ -55,6 +55,44 @@ void main() {
     },
   );
 
+  testWidgets(
+    'muestra el logo de la app (SpriteMoneda), logos oscuros en modo oscuro y sin SVG',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.construir(oscuro: true),
+          home: PantallaPresentacion(onFinished: () {}),
+        ),
+      );
+
+      expect(find.byType(SpriteMoneda), findsOneWidget);
+      expect(find.byType(SvgPicture), findsNothing);
+
+      final imagenes = tester.widgetList<Image>(find.byType(Image)).toList();
+      final rutasAssets = imagenes
+          .map((img) => img.image)
+          .whereType<AssetImage>()
+          .map((asset) => asset.assetName)
+          .toList();
+
+      expect(rutasAssets, contains('assets/logos/uss_vcm_dark.png'));
+      expect(rutasAssets, contains('assets/logos/apm_dark.png'));
+
+      expect(
+        find.bySemanticsLabel(
+          'Universidad San Sebastián, Vinculación con el Medio',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.bySemanticsLabel('APM, Apertura Para el Mañana'),
+        findsOneWidget,
+      );
+
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
   testWidgets('dispara onFinished al cumplir la duración de presentación', (
     tester,
   ) async {

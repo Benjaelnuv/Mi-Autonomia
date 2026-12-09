@@ -96,22 +96,17 @@ class _LogosInstitucionales extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final oscuro = Theme.of(context).brightness == Brightness.dark;
-    final altoContraste = appState.accessibilityHighContrast;
+    final logoUss = oscuro
+        ? 'assets/logos/uss_vcm_dark.png'
+        : 'assets/logos/uss_vcm.png';
+    final logoApm = oscuro
+        ? 'assets/logos/apm_dark.png'
+        : 'assets/logos/apm.png';
 
     return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 340),
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: altoContraste
-                ? (oscuro ? Colors.white : Colors.black)
-                : (oscuro ? const Color(0xFF334155) : const Color(0xFFE2E8F0)),
-            width: altoContraste ? 2 : 1.2,
-          ),
-        ),
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+      constraints: const BoxConstraints(maxWidth: 320),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -122,20 +117,20 @@ class _LogosInstitucionales extends StatelessWidget {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 296, maxHeight: 58),
                 child: Image.asset(
-                  'assets/logos/uss_vcm.png',
+                  logoUss,
                   fit: BoxFit.contain,
                   filterQuality: FilterQuality.high,
                 ),
               ),
             ),
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 12),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
               child: SizedBox(
                 width: 120,
                 child: Divider(
                   height: 1,
                   thickness: 1,
-                  color: Color(0xFFE2E8F0),
+                  color: oscuro ? Colors.white24 : const Color(0xFFCBD5E1),
                 ),
               ),
             ),
@@ -146,7 +141,7 @@ class _LogosInstitucionales extends StatelessWidget {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 210, maxHeight: 58),
                 child: Image.asset(
-                  'assets/logos/apm.png',
+                  logoApm,
                   fit: BoxFit.contain,
                   filterQuality: FilterQuality.high,
                 ),
