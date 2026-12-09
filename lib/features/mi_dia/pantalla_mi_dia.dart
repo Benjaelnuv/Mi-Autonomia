@@ -166,6 +166,11 @@ class _EstadoPantallaMiDia extends State<PantallaMiDia> {
           sprite: 'estrella',
         );
       case ResultadoAlternarTarea.completada:
+        showNotice(
+          '¡Bien hecho! Completaste "${tarea.title}".',
+          color: kGreen,
+          icon: Icons.check_circle_rounded,
+        );
       case ResultadoAlternarTarea.incompleta:
         break;
     }
@@ -435,12 +440,37 @@ class _EstadoPantallaMiDia extends State<PantallaMiDia> {
                     onPasarAHoy: (t) {
                       HapticFeedback.selectionClick();
                       appState.moverTareaAHoy(t, ahora: ahora);
-                      showNotice('Tarea movida a hoy.');
+                      showNotice(
+                        'Tarea movida a hoy. Quedó en tu lista.',
+                        color: kBlue,
+                        icon: Icons.today_rounded,
+                      );
+                    },
+                    onMarcarHecha: (t) {
+                      HapticFeedback.mediumImpact();
+                      appState.completarTareaAnterior(t);
+                      showNotice(
+                        '¡Excelente! Quedó marcada como hecha.',
+                        color: kGreen,
+                        icon: Icons.check_circle_rounded,
+                      );
                     },
                     onOcultar: (t) {
                       HapticFeedback.selectionClick();
                       appState.descartarAvisoTareaNoCompletada(t);
+                      showNotice('Listo, ocultada. No volverá a repetirse.');
                     },
+                    onOcultarTodas: noCompletadasAnteriores.length > 1
+                        ? () {
+                            HapticFeedback.selectionClick();
+                            appState.descartarTodasNoCompletadasAnteriores(
+                              ahora: ahora,
+                            );
+                            showNotice(
+                              'Listo, ocultamos esos avisos para no repetirlos.',
+                            );
+                          }
+                        : null,
                   ),
                   const SizedBox(height: 12),
                 ],

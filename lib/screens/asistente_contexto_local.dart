@@ -252,10 +252,19 @@ extension _AsistenteContextoLocal on _AsistentePopUpState {
 
     final fijo = appState.workShift;
     if (fijo != null && fijo.weekdays.isNotEmpty) {
-      final dias = (fijo.weekdays.toList()..sort())
-          .map((d) => weekdayNames[(d - 1).clamp(0, 6)])
-          .join(', ');
-      return 'Tu turno laboral fijo es ${fijo.description} los días $dias, ${_rangoHora(fijo.start, fijo.end)}.';
+      final ordenados = fijo.weekdays.toList()..sort();
+      if (fijo.tieneHorariosDistintos) {
+        final detalle = ordenados
+            .map((d) {
+              final nom = weekdayNames[(d - 1).clamp(0, 6)];
+              return '$nom ${_rangoHora(fijo.inicioParaDia(d), fijo.finParaDia(d))}';
+            })
+            .join('; ');
+        return 'Tu turno laboral semanal (${fijo.description}) es: $detalle.';
+      }
+      final dias = ordenados.map((d) => weekdayNames[(d - 1).clamp(0, 6)]).join(', ');
+      final uno = ordenados.first;
+      return 'Tu turno laboral fijo es ${fijo.description} los días $dias, ${_rangoHora(fijo.inicioParaDia(uno), fijo.finParaDia(uno))}.';
     }
 
     return 'No tienes turnos laborales guardados todavía. Puedes agregarlos en Mi calendario o en Ajustes.';
@@ -429,6 +438,14 @@ extension _AsistenteContextoLocal on _AsistentePopUpState {
               weekdayNames[(d - 1).clamp(0, 6)],
           ],
           'horario': _rangoHora(fijo.start, fijo.end),
+          if (fijo.tieneHorariosDistintos)
+            'horariosPorDia': {
+              for (final d in (fijo.weekdays.toList()..sort()))
+                weekdayNames[(d - 1).clamp(0, 6)]: _rangoHora(
+                  fijo.inicioParaDia(d),
+                  fijo.finParaDia(d),
+                ),
+            },
           'flexible': fijo.flexible,
         },
     };

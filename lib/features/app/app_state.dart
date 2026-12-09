@@ -11,6 +11,7 @@ import '../../data/calendario/repositorio_local.dart';
 import '../../services/agenda_widget_service.dart';
 import '../../services/storage_service.dart';
 import '../../core/theme.dart';
+import '../calendario/cumpleanos_helper.dart';
 import '../ciclo/ciclo_menstrual.dart';
 
 part 'app_state_modelos.dart';
@@ -93,6 +94,9 @@ class EstadoAplicacion extends ChangeNotifier {
     birthday = storedBirthday == null
         ? null
         : DateTime.tryParse(storedBirthday);
+    ultimoAnioCumpleanosCelebrado = storage.getInt(
+      'ultimoAnioCumpleanosCelebrado',
+    );
     final storedSex = storage.getString('sex');
     // Un valor dañado ya no impide abrir la app: se pide registrarse de nuevo.
     sex = Sexo.values.asNameMap()[storedSex];
@@ -346,6 +350,7 @@ class EstadoAplicacion extends ChangeNotifier {
   String? username;
   Sexo? sex;
   DateTime? birthday;
+  int? ultimoAnioCumpleanosCelebrado;
   String? profileImagePath;
   String profileAvatar = '😊';
   String? emergencyPhone;
@@ -353,6 +358,22 @@ class EstadoAplicacion extends ChangeNotifier {
   String comunaSeleccionada = 'providencia';
   String get comuna => comunaSeleccionada;
   TurnoLaboral? workShift;
+
+  bool esCumpleanosHoy([DateTime? ahora]) =>
+      esCumpleanosEnFecha(birthday, ahora ?? DateTime.now());
+
+  bool debeMostrarCelebracionCumpleanosHoy([DateTime? ahora]) {
+    final hoy = ahora ?? DateTime.now();
+    return esCumpleanosEnFecha(birthday, hoy) &&
+        ultimoAnioCumpleanosCelebrado != hoy.year;
+  }
+
+  void marcarCumpleanosCelebrado([DateTime? ahora]) {
+    final anio = (ahora ?? DateTime.now()).year;
+    ultimoAnioCumpleanosCelebrado = anio;
+    _storage?.setInt('ultimoAnioCumpleanosCelebrado', anio);
+    notifyListeners();
+  }
 
   void setEmergencyContact({String? name, String? phone}) {
     final limpioTel = phone?.replaceAll(RegExp(r'[^0-9+]'), '').trim();
@@ -392,8 +413,15 @@ class EstadoAplicacion extends ChangeNotifier {
     required String avatar,
     String? emergencyPhone,
   }) {
+    final cambioCumpleanos = this.birthday != birthday;
     username = name;
     this.birthday = birthday;
+    if (cambioCumpleanos &&
+        birthday != null &&
+        esCumpleanosEnFecha(birthday, DateTime.now())) {
+      ultimoAnioCumpleanosCelebrado = null;
+      _storage?.remove('ultimoAnioCumpleanosCelebrado');
+    }
     profileImagePath = imagePath;
     profileAvatar = avatar;
     this.emergencyPhone = emergencyPhone?.trim();
@@ -444,6 +472,7 @@ class EstadoAplicacion extends ChangeNotifier {
     username = null;
     sex = null;
     birthday = null;
+    ultimoAnioCumpleanosCelebrado = null;
     profileImagePath = null;
     profileAvatar = '😊';
     emergencyPhone = null;
@@ -658,8 +687,8 @@ class EstadoAplicacion extends ChangeNotifier {
           id: 'perfil-${dayKey(date)}',
           title: fixed.description,
           date: date,
-          start: fixed.start,
-          end: fixed.end,
+          start: fixed.inicioParaDia(date.weekday),
+          end: fixed.finParaDia(date.weekday),
           origen: OrigenDato.perfil,
         ),
       );
@@ -826,6 +855,14 @@ class EstadoAplicacion extends ChangeNotifier {
         'start': horaAJson(shift.start),
         'end': horaAJson(shift.end),
         'flexible': shift.flexible,
+        if (shift.horariosPorDia.isNotEmpty)
+          'horariosPorDia': {
+            for (final entry in shift.horariosPorDia.entries)
+              '${entry.key}': {
+                'start': horaAJson(entry.value.inicio),
+                'end': horaAJson(entry.value.fin),
+              },
+          },
       });
     }
     notifyListeners();
@@ -835,6 +872,21 @@ class EstadoAplicacion extends ChangeNotifier {
     try {
       final json = storage.getJson('workShift');
       if (json == null) return;
+      final porDia = <int, HorarioDiaTurno>{};
+      final rawPorDia = json['horariosPorDia'];
+      if (rawPorDia is Map) {
+        for (final entry in rawPorDia.entries) {
+          final dia = int.tryParse(entry.key.toString());
+          if (dia == null || dia < 1 || dia > 7) continue;
+          if (entry.value is! Map) continue;
+          final mapa = Map<String, dynamic>.from(entry.value as Map);
+          final inicio = horaDesdeJson(mapa['start']);
+          final fin = horaDesdeJson(mapa['end']);
+          if (inicio != null && fin != null) {
+            porDia[dia] = HorarioDiaTurno(inicio: inicio, fin: fin);
+          }
+        }
+      }
       workShift = TurnoLaboral(
         description: (json['description'] ?? 'Mi turno').toString(),
         weekdays: {
@@ -844,6 +896,7 @@ class EstadoAplicacion extends ChangeNotifier {
         start: horaDesdeJson(json['start']),
         end: horaDesdeJson(json['end']),
         flexible: json['flexible'] as bool? ?? true,
+        horariosPorDia: porDia,
       );
     } on Object {
       workShift = null;
@@ -995,15 +1048,22 @@ class EstadoAplicacion extends ChangeNotifier {
   List<ElementoTarea> tareasNoCompletadasAnteriores({
     DateTime? ahora,
     bool soloSinDescartar = true,
+    int maxDiasAtras = 1,
   }) {
     final ref = ahora ?? DateTime.now();
-    final lista = [
-      for (final t in tasks)
-        if (t.esDeDiaPasado(ref) &&
-            !t.done &&
-            (!soloSinDescartar || !t.avisoDescartado))
-          t,
-    ];
+    final hoyUtc = DateTime.utc(ref.year, ref.month, ref.day);
+    final lista = <ElementoTarea>[];
+    for (final t in tasks) {
+      final f = t.fecha;
+      if (f == null || t.done) continue;
+      if (soloSinDescartar && t.avisoDescartado) continue;
+      final diffDias = hoyUtc
+          .difference(DateTime.utc(f.year, f.month, f.day))
+          .inDays;
+      if (diffDias >= 1 && diffDias <= maxDiasAtras) {
+        lista.add(t);
+      }
+    }
     lista.sort((a, b) => b.fecha!.compareTo(a.fecha!));
     return lista;
   }
@@ -1021,8 +1081,24 @@ class EstadoAplicacion extends ChangeNotifier {
     actualizarWidgetAndroid();
   }
 
+  void completarTareaAnterior(ElementoTarea t) {
+    t.done = true;
+    t.avisoDescartado = true;
+    _guardarDatosPersonales();
+    notifyListeners();
+    actualizarWidgetAndroid();
+  }
+
   void descartarAvisoTareaNoCompletada(ElementoTarea t) {
     t.avisoDescartado = true;
+    _guardarDatosPersonales();
+    notifyListeners();
+  }
+
+  void descartarTodasNoCompletadasAnteriores({DateTime? ahora}) {
+    for (final t in tareasNoCompletadasAnteriores(ahora: ahora)) {
+      t.avisoDescartado = true;
+    }
     _guardarDatosPersonales();
     notifyListeners();
   }

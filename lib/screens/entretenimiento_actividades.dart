@@ -121,6 +121,8 @@ class _PestanaJuegos extends StatelessWidget {
         // videojuegos accesibles y actividades).
         _SeccionActividadesFirestore(),
         SizedBox(height: 12),
+        _TarjetaJuegosInteractivos(),
+        SizedBox(height: 12),
         _TarjetaActividadOcio(
           titulo: 'Stardew Valley / Animal Crossing',
           icono: Icons.park_rounded,
@@ -161,6 +163,76 @@ class _PestanaJuegos extends StatelessWidget {
           consejo: 'Colorear por números o crear dibujos en pixel art ayuda a descansar la mente al final del día.',
         ),
       ],
+    );
+  }
+}
+
+/// Tarjeta compacta de acceso a los minijuegos jugables dentro de la app
+/// (sin botón "Escuchar" propio para mantener el orden de pruebas en Ocio).
+class _TarjetaJuegosInteractivos extends StatelessWidget {
+  const _TarjetaJuegosInteractivos();
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    const acento = Color(0xFF4F46E5);
+    return Card(
+      color: isDark ? const Color(0xFF1E1B4B) : const Color(0xFFEEF2FF),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: const BorderSide(color: acento, width: 2),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Row(
+              children: [
+                Icon(Icons.extension_rounded, color: acento, size: 28),
+                SizedBox(width: 10),
+                Expanded(
+                  child: NoSplitText(
+                    'Minijuegos para jugar aquí',
+                    style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            FilaAdaptable(
+              children: [
+                BotonArmonioso(
+                  key: const Key('juego_camino_numeros_btn'),
+                  texto: 'Camino de números',
+                  icono: Icons.route_rounded,
+                  color: const Color(0xFF1D4ED8),
+                  variante: VarianteBoton.primario,
+                  compacto: true,
+                  alTocar: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const PantallaCaminoNumeros(),
+                    ),
+                  ),
+                ),
+                BotonArmonioso(
+                  key: const Key('juego_rompecabezas_btn'),
+                  texto: 'Rompecabezas',
+                  icono: Icons.grid_view_rounded,
+                  color: const Color(0xFF047857),
+                  variante: VarianteBoton.primario,
+                  compacto: true,
+                  alTocar: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const PantallaRompecabezas(),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

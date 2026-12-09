@@ -296,6 +296,15 @@ class Rutina {
   }
 }
 
+class HorarioDiaTurno {
+  const HorarioDiaTurno({required this.inicio, required this.fin});
+
+  final TimeOfDay inicio;
+  final TimeOfDay fin;
+
+  HorarioDiaTurno copiar() => HorarioDiaTurno(inicio: inicio, fin: fin);
+}
+
 class TurnoLaboral {
   TurnoLaboral({
     required this.description,
@@ -303,13 +312,75 @@ class TurnoLaboral {
     this.start,
     this.end,
     this.flexible = true,
-  });
+    Map<int, HorarioDiaTurno>? horariosPorDia,
+  }) : horariosPorDia = horariosPorDia == null
+           ? {}
+           : {
+               for (final e in horariosPorDia.entries) e.key: e.value.copiar(),
+             };
 
   String description;
   Set<int> weekdays;
   TimeOfDay? start;
   TimeOfDay? end;
   bool flexible;
+
+  /// Horarios específicos opcionales por día de la semana (`1` = lunes .. `7` = domingo).
+  /// Si un día no está en este mapa, usa [start] y [end].
+  Map<int, HorarioDiaTurno> horariosPorDia;
+
+  TimeOfDay? inicioParaDia(int weekday) =>
+      horariosPorDia[weekday]?.inicio ?? start;
+
+  TimeOfDay? finParaDia(int weekday) =>
+      horariosPorDia[weekday]?.fin ?? end;
+
+  HorarioDiaTurno? horarioParaDia(int weekday) {
+    final i = inicioParaDia(weekday);
+    final f = finParaDia(weekday);
+    if (i == null || f == null) return null;
+    return HorarioDiaTurno(inicio: i, fin: f);
+  }
+
+  bool get tieneHorariosDistintos {
+    if (weekdays.isEmpty) return false;
+    final pares = <(int?, int?)>{};
+    for (final d in weekdays) {
+      final i = inicioParaDia(d);
+      final f = finParaDia(d);
+      pares.add((
+        i == null ? null : i.hour * 60 + i.minute,
+        f == null ? null : f.hour * 60 + f.minute,
+      ));
+    }
+    return pares.length > 1;
+  }
+
+  bool todosLosHorariosValidos() {
+    for (final d in weekdays) {
+      final i = inicioParaDia(d);
+      final f = finParaDia(d);
+      if (i != null && f != null) {
+        if ((f.hour * 60 + f.minute) <= (i.hour * 60 + i.minute)) {
+          return false;
+        }
+      }
+    }
+    if (weekdays.isEmpty && start != null && end != null) {
+      return (end!.hour * 60 + end!.minute) >
+          (start!.hour * 60 + start!.minute);
+    }
+    return true;
+  }
+
+  TurnoLaboral copiar() => TurnoLaboral(
+    description: description,
+    weekdays: {...weekdays},
+    start: start,
+    end: end,
+    flexible: flexible,
+    horariosPorDia: horariosPorDia,
+  );
 }
 
 // ----------------------------------------------------------------- Salud

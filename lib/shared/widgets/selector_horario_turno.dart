@@ -594,16 +594,21 @@ Future<TimeOfDay?> mostrarSelectorHoraDigitalSenadis(
                   ),
                   child: Row(
                     children: [
-                      const SizedBox(width: 40),
+                      if (MediaQuery.textScalerOf(context).scale(1) < 1.35)
+                        const SizedBox(width: 40),
                       Expanded(
                         child: Column(
                           children: [
-                            Text(
-                              texto,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                fontSize: 38,
-                                fontWeight: FontWeight.w900,
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                texto,
+                                textAlign: TextAlign.center,
+                                maxLines: 1,
+                                style: const TextStyle(
+                                  fontSize: 38,
+                                  fontWeight: FontWeight.w900,
+                                ),
                               ),
                             ),
                             NoSplitText(
@@ -692,7 +697,7 @@ Future<TimeOfDay?> mostrarSelectorHoraDigitalSenadis(
                   runSpacing: 8,
                   alignment: WrapAlignment.center,
                   children: [
-                    for (final m in const [0, 15, 30, 45])
+                    for (final m in const [0, 10, 15, 20, 30, 45])
                       ChoiceChip(
                         key: Key('digital_min_$m'),
                         label: Text(

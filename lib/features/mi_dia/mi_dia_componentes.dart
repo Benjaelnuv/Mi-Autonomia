@@ -867,13 +867,17 @@ class _TarjetaNoCompletadasAnteriores extends StatelessWidget {
     required this.tareas,
     required this.ahora,
     required this.onPasarAHoy,
+    required this.onMarcarHecha,
     required this.onOcultar,
+    this.onOcultarTodas,
   });
 
   final List<ElementoTarea> tareas;
   final DateTime ahora;
   final ValueChanged<ElementoTarea> onPasarAHoy;
+  final ValueChanged<ElementoTarea> onMarcarHecha;
   final ValueChanged<ElementoTarea> onOcultar;
+  final VoidCallback? onOcultarTodas;
 
   @override
   Widget build(BuildContext context) {
@@ -913,6 +917,15 @@ class _TarjetaNoCompletadasAnteriores extends StatelessWidget {
               ],
             ),
           ),
+          const SizedBox(height: 6),
+          NoSplitText(
+            'No se repetirán mañana. Elige qué hacer:',
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: p.secundario,
+            ),
+          ),
           for (final t in tareas) ...[
             const SizedBox(height: 10),
             Container(
@@ -946,6 +959,31 @@ class _TarjetaNoCompletadasAnteriores extends StatelessWidget {
                   const SizedBox(height: 8),
                   FilaAdaptable(
                     children: [
+                      FilledButton.icon(
+                        key: Key('tarea_anterior_hecha_${t.title}'),
+                        onPressed: () => onMarcarHecha(t),
+                        icon: const Icon(Icons.check_rounded, size: 22),
+                        label: const NoSplitText(
+                          'Ya la hice',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: kVerdeBoton,
+                          foregroundColor: Colors.white,
+                          minimumSize: Size(0, minAlto),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                        ),
+                      ),
                       FilledButton.icon(
                         onPressed: () => onPasarAHoy(t),
                         icon: const Icon(Icons.today_rounded, size: 22),
@@ -997,6 +1035,26 @@ class _TarjetaNoCompletadasAnteriores extends StatelessWidget {
                     ],
                   ),
                 ],
+              ),
+            ),
+          ],
+          if (onOcultarTodas != null) ...[
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              key: const Key('tarea_anterior_ocultar_todas'),
+              onPressed: onOcultarTodas,
+              icon: const Icon(Icons.done_all_rounded, size: 20),
+              label: const NoSplitText(
+                'Ocultar todas',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+              ),
+              style: OutlinedButton.styleFrom(
+                minimumSize: Size(0, minAlto),
+                foregroundColor: p.texto,
+                side: BorderSide(color: p.secundario, width: 1.5),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
               ),
             ),
           ],

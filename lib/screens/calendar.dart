@@ -2,6 +2,8 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../features/calendario/celebracion_cumpleanos.dart';
+import '../features/calendario/cumpleanos_helper.dart';
 import '../features/mi_dia/mi_dia_logica.dart' show rutinaAplicaEn;
 import '../features/validaciones.dart';
 import '../models/evento_global_model.dart';
@@ -540,7 +542,20 @@ class _EstadoPantallaCalendario extends State<PantallaCalendario>
               HapticFeedback.selectionClick();
               final turnos = appState.shiftsFor(_selected);
               final eventos = appState.eventsFor(_selected);
+              final esCumple = esCumpleanosEnFecha(
+                appState.birthday,
+                _selected,
+              );
               final partes = <String>['Día $_selectedLabel.'];
+              if (esCumple) {
+                partes.add(
+                  mensajeVozCumpleanos(
+                    nombre: appState.username,
+                    edad: edadEnFecha(appState.birthday, _selected),
+                    esHoy: _sameDay(_selected, DateTime.now()),
+                  ),
+                );
+              }
               if (turnos.isNotEmpty) {
                 final nombres = turnos
                     .map((t) => t.esTurnoCubierto ? 'turno cubierto' : t.title)
@@ -551,7 +566,7 @@ class _EstadoPantallaCalendario extends State<PantallaCalendario>
                 final nombres = eventos.map((e) => e.title).join(', ');
                 partes.add('Eventos: $nombres.');
               }
-              if (turnos.isEmpty && eventos.isEmpty) {
+              if (turnos.isEmpty && eventos.isEmpty && !esCumple) {
                 partes.add('No tienes turnos ni eventos anotados.');
               }
               TtsService.instancia.hablar(partes.join(' '));
@@ -587,6 +602,10 @@ class _EstadoPantallaCalendario extends State<PantallaCalendario>
             builder: (context, _) {
               final shifts = appState.shiftsFor(_selected);
               final events = appState.eventsFor(_selected);
+              final esCumpleSeleccionado = esCumpleanosEnFecha(
+                appState.birthday,
+                _selected,
+              );
               final globalEventsForDay = globalEvents
                   .where((event) => _sameDay(event.fecha, _selected))
                   .toList();
@@ -654,8 +673,7 @@ class _EstadoPantallaCalendario extends State<PantallaCalendario>
                             const SizedBox(width: 10),
                             Expanded(
                               child: NoSplitText(
-                                'Horario semanal (${_diasTurnoFijo(appState.workShift!.weekdays)}): '
-                                '${_rangoHoras(context, appState.workShift!.start, appState.workShift!.end)}',
+                                _resumenTurnoSemanal(context, appState.workShift!),
                                 style: const TextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w800,
@@ -744,7 +762,7 @@ class _EstadoPantallaCalendario extends State<PantallaCalendario>
                                     final tieneTurnoFijo =
                                         turnosUnicos.isEmpty &&
                                         appState.hasFixedShiftOn(fechaCelda);
-                                    final tieneEventoUnico =
+                                     final tieneEventoUnico =
                                         appState
                                             .personalEventsFor(fechaCelda)
                                             .isNotEmpty ||
@@ -754,6 +772,10 @@ class _EstadoPantallaCalendario extends State<PantallaCalendario>
                                             fechaCelda,
                                           ),
                                         );
+                                    final esCumpleCelda = esCumpleanosEnFecha(
+                                      appState.birthday,
+                                      fechaCelda,
+                                    );
                                     return _DiaCalendario(
                                       date: fechaCelda,
                                       selected:
@@ -768,6 +790,7 @@ class _EstadoPantallaCalendario extends State<PantallaCalendario>
                                       hasShift: tieneTurnoUnico,
                                       hasCoveredShift: tieneTurnoCubierto,
                                       hasEvent: tieneEventoUnico,
+                                      isBirthday: esCumpleCelda,
                                       onTap: () => setState(
                                         () => _selected = fechaCelda,
                                       ),
@@ -777,12 +800,12 @@ class _EstadoPantallaCalendario extends State<PantallaCalendario>
                             ],
                           ),
                           const SizedBox(height: 8),
-                          const Wrap(
+                          Wrap(
                             alignment: WrapAlignment.center,
                             spacing: 14,
                             runSpacing: 6,
                             children: [
-                              Row(
+                              const Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   _Punto(color: kGreen),
@@ -798,7 +821,7 @@ class _EstadoPantallaCalendario extends State<PantallaCalendario>
                                   ),
                                 ],
                               ),
-                              Row(
+                              const Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   _Punto(color: Color(0xFF0369A1)),
@@ -814,7 +837,7 @@ class _EstadoPantallaCalendario extends State<PantallaCalendario>
                                   ),
                                 ],
                               ),
-                              Row(
+                              const Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   _Punto(color: kRed),
@@ -830,6 +853,23 @@ class _EstadoPantallaCalendario extends State<PantallaCalendario>
                                   ),
                                 ],
                               ),
+                              if (appState.birthday != null)
+                                const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    _Punto(color: kColorCumpleanos),
+                                    SizedBox(width: 6),
+                                    Flexible(
+                                      child: NoSplitText(
+                                        'Cumpleaños',
+                                        style: TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
                             ],
                           ),
                         ],
@@ -849,6 +889,7 @@ class _EstadoPantallaCalendario extends State<PantallaCalendario>
                     if (shifts.isEmpty &&
                         events.isEmpty &&
                         globalEventsForDay.isEmpty &&
+                        !esCumpleSeleccionado &&
                         !appState.routines.any(
                           (r) => rutinaAplicaEn(r, _selected),
                         ))
@@ -860,6 +901,19 @@ class _EstadoPantallaCalendario extends State<PantallaCalendario>
                             'turno o un evento.',
                             style: TextStyle(fontSize: 18),
                           ),
+                        ),
+                      ),
+                    if (esCumpleSeleccionado)
+                      _TarjetaEventoCumpleanos(
+                        nombre: appState.username,
+                        nacimiento: appState.birthday!,
+                        fechaSeleccionada: _selected,
+                        esHoy: _sameDay(_selected, now),
+                        onCelebrar: () => mostrarCelebracionCumpleanos(
+                          context,
+                          nombre: appState.username,
+                          nacimiento: appState.birthday,
+                          fechaReferencia: _selected,
                         ),
                       ),
                     for (final event in globalEventsForDay)

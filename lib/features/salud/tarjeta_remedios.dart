@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../core/theme.dart';
+import '../../services/camara_segura_service.dart';
 import '../../services/phone_notification_service.dart';
 import '../../services/sonidos_notificacion.dart';
 import '../../services/storage_service.dart';
@@ -35,6 +36,15 @@ class _EstadoSeccionRemedios extends State<SeccionRemedios> {
   void initState() {
     super.initState();
     _cargar();
+    _revisarFotoPendiente();
+  }
+
+  Future<void> _revisarFotoPendiente() async {
+    final lostPath = await CamaraSeguraService.instance.recuperarFotoPerdida();
+    if (lostPath == null || !mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _agregar(fotoInicialPath: lostPath);
+    });
   }
 
   Future<void> _cargar() async {
@@ -52,10 +62,10 @@ class _EstadoSeccionRemedios extends State<SeccionRemedios> {
     }
   }
 
-  Future<void> _agregar() async {
+  Future<void> _agregar({String? fotoInicialPath}) async {
     final nuevo = await showSheet<Remedio>(
       context,
-      const _HojaAgregarRemedio(),
+      _HojaAgregarRemedio(fotoInicialPath: fotoInicialPath),
     );
     if (nuevo == null || !mounted) return;
     final lista = await _almacen.agregar(nuevo);
@@ -122,6 +132,11 @@ class _EstadoSeccionRemedios extends State<SeccionRemedios> {
                   File(ruta),
                   fit: BoxFit.contain,
                   height: 260,
+                  cacheWidth: 640,
+                  errorBuilder: (_, _, _) => const SizedBox(
+                    height: 160,
+                    child: Icon(Icons.medication_rounded, size: 64, color: kBlue),
+                  ),
                 ),
               ),
               const SizedBox(height: 12),
@@ -314,6 +329,19 @@ class _TarjetaRemedio extends StatelessWidget {
                             width: 64,
                             height: 64,
                             fit: BoxFit.cover,
+                            cacheWidth: 192,
+                            errorBuilder: (_, _, _) => Container(
+                              width: 64,
+                              height: 64,
+                              color: (tomado ? kGreen : kBlue).withValues(
+                                alpha: 0.15,
+                              ),
+                              child: Icon(
+                                Icons.medication_rounded,
+                                size: 34,
+                                color: tomado ? kGreen : kBlue,
+                              ),
+                            ),
                           )
                         : Container(
                             width: 64,
@@ -405,7 +433,9 @@ class _TarjetaRemedio extends StatelessWidget {
 }
 
 class _HojaAgregarRemedio extends StatefulWidget {
-  const _HojaAgregarRemedio();
+  const _HojaAgregarRemedio({this.fotoInicialPath});
+
+  final String? fotoInicialPath;
 
   @override
   State<_HojaAgregarRemedio> createState() => _EstadoHojaAgregarRemedio();
@@ -415,9 +445,23 @@ class _EstadoHojaAgregarRemedio extends State<_HojaAgregarRemedio> {
   final TextEditingController _nombreCtrl = TextEditingController();
   final FocusNode _nombreFocus = FocusNode();
   TimeOfDay _hora = const TimeOfDay(hour: 9, minute: 0);
-  String? _fotoPath;
+  late String? _fotoPath = widget.fotoInicialPath;
   String? _errorNombre;
+  String? _avisoFoto;
+  bool _capturandoFoto = false;
   bool _guardando = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_fotoPath == null) {
+      CamaraSeguraService.instance.recuperarFotoPerdida().then((recovered) {
+        if (recovered != null && mounted && _fotoPath == null) {
+          setState(() => _fotoPath = recovered);
+        }
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -439,21 +483,21 @@ class _EstadoHojaAgregarRemedio extends State<_HojaAgregarRemedio> {
   }
 
   Future<void> _tomarFoto(ImageSource fuente) async {
-    try {
-      final picker = ImagePicker();
-      final archivo = await picker.pickImage(
-        source: fuente,
-        maxWidth: 900,
-        imageQuality: 80,
-      );
-      if (archivo != null && mounted) {
-        setState(() => _fotoPath = archivo.path);
+    if (_capturandoFoto) return;
+    setState(() {
+      _capturandoFoto = true;
+      _avisoFoto = null;
+    });
+    final res = await CamaraSeguraService.instance.elegirFoto(fuente);
+    if (!mounted) return;
+    setState(() {
+      _capturandoFoto = false;
+      if (res.ok) {
+        _fotoPath = res.path;
+      } else if (res.mensajeError != null) {
+        _avisoFoto = res.mensajeError;
       }
-    } catch (_) {
-      if (mounted) {
-        showNotice('No se pudo abrir la cámara o galería.', color: kRed);
-      }
-    }
+    });
   }
 
   Future<void> _guardar() async {
@@ -558,6 +602,22 @@ class _EstadoHojaAgregarRemedio extends State<_HojaAgregarRemedio> {
                 File(_fotoPath!),
                 height: 140,
                 fit: BoxFit.cover,
+                cacheWidth: 480,
+                errorBuilder: (_, _, _) => const SizedBox(
+                  height: 80,
+                  child: Icon(Icons.broken_image_outlined, size: 42),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
+          if (_avisoFoto != null) ...[
+            NoSplitText(
+              _avisoFoto!,
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: kRed,
               ),
             ),
             const SizedBox(height: 8),
@@ -567,13 +627,13 @@ class _EstadoHojaAgregarRemedio extends State<_HojaAgregarRemedio> {
             runSpacing: 8,
             children: [
               BotonArmonioso(
-                texto: 'Tomar foto',
+                texto: _capturandoFoto ? 'Abriendo…' : 'Tomar foto',
                 icono: Icons.photo_camera_rounded,
                 color: AppTokens.azul,
                 variante: VarianteBoton.tonal,
                 expandir: false,
                 compacto: true,
-                alTocar: () => _tomarFoto(ImageSource.camera),
+                alTocar: _capturandoFoto ? null : () => _tomarFoto(ImageSource.camera),
               ),
               BotonArmonioso(
                 texto: 'Elegir foto',
@@ -582,7 +642,7 @@ class _EstadoHojaAgregarRemedio extends State<_HojaAgregarRemedio> {
                 variante: VarianteBoton.contorno,
                 expandir: false,
                 compacto: true,
-                alTocar: () => _tomarFoto(ImageSource.gallery),
+                alTocar: _capturandoFoto ? null : () => _tomarFoto(ImageSource.gallery),
               ),
             ],
           ),

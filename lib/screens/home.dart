@@ -18,6 +18,7 @@ import '../core/theme.dart';
 import 'actualizacion_screen.dart';
 import 'calendar.dart';
 import 'asistente_screen.dart';
+import '../features/calendario/celebracion_cumpleanos.dart';
 import '../features/mi_dia/tarjeta_ahora_inicio.dart';
 import '../features/logros/servicio_logros.dart';
 import 'entretenimiento.dart';
@@ -82,6 +83,7 @@ class PantallaInicio extends StatelessWidget {
                         onOpenPinSetup: () => _mostrarDialogoCrearPin(context),
                       ),
                       const _BannerActualizacionDisponible(),
+                      const BannerCumpleanosInicio(),
                       if (appState.inicioSueno != null) ...[
                         const SizedBox(height: 12),
                         Container(

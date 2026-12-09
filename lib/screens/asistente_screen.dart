@@ -14,6 +14,7 @@ import '../models/clima_model.dart';
 import '../models/evento_global_model.dart';
 import '../services/asistente_service.dart';
 import '../services/firestore_service.dart';
+import '../services/voz/limpiador_habla_disfluente.dart';
 import '../shared/base/base.dart';
 import '../shared/widgets/boton_dictado_input.dart';
 
@@ -466,7 +467,7 @@ class _AsistentePopUpState extends State<AsistentePopUp> {
     // Si ya estaba escuchando y la persona toca de nuevo: envía lo captado o cancela.
     if (_escuchando) {
       HapticFeedback.selectionClick();
-      final textoCaptado = _textoParcialVoz.trim();
+      final textoCaptado = limpiarHablaDisfluente(_textoParcialVoz);
       _timerEscucha?.cancel();
       await _asistente.detenerEscucha();
       if (!mounted) return;
@@ -497,18 +498,22 @@ class _AsistentePopUpState extends State<AsistentePopUp> {
       (pregunta) async {
         _timerEscucha?.cancel();
         if (!mounted) return;
+        final limpia = limpiarHablaDisfluente(pregunta);
         setState(() {
           _escuchando = false;
           _vozActiva = false;
           _nivelVoz = 0.0;
           _textoParcialVoz = '';
         });
-        await _consultar(pregunta);
+        if (limpia.isNotEmpty) {
+          await _consultar(limpia);
+        }
       },
       onPartial: (parcial) {
         if (!mounted || !_escuchando) return;
-        if (parcial != _textoParcialVoz) {
-          setState(() => _textoParcialVoz = parcial);
+        final limpia = limpiarHablaDisfluente(parcial);
+        if (limpia != _textoParcialVoz) {
+          setState(() => _textoParcialVoz = limpia);
         }
       },
       onActividadVoz: (hablando, nivel) {
@@ -536,8 +541,9 @@ class _AsistentePopUpState extends State<AsistentePopUp> {
     if (!mounted) return;
     if (iniciado) {
       _timerEscucha?.cancel();
-      _timerEscucha = Timer(const Duration(seconds: 26), () {
+      _timerEscucha = Timer(const Duration(seconds: 60), () {
         if (!mounted || !_escuchando) return;
+        final respaldo = limpiarHablaDisfluente(_textoParcialVoz);
         unawaited(_asistente.detenerEscucha());
         setState(() {
           _escuchando = false;
@@ -545,6 +551,9 @@ class _AsistentePopUpState extends State<AsistentePopUp> {
           _nivelVoz = 0.0;
           _textoParcialVoz = '';
         });
+        if (respaldo.isNotEmpty) {
+          unawaited(_consultar(respaldo));
+        }
       });
     } else {
       setState(() {

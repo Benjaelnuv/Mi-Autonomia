@@ -8,10 +8,11 @@ import '../core/mixins.dart';
 import '../core/state.dart';
 import '../core/theme.dart';
 import '../services/agenda_widget_service.dart';
+import '../services/camara_segura_service.dart';
 import '../services/contactos_service.dart';
 import '../shared/base/base.dart';
 import '../shared/widgets/boton_dictado_input.dart';
-import '../shared/widgets/selector_horario_turno.dart';
+import '../shared/widgets/editor_turno_semanal.dart';
 
 class PantallaPerfil extends StatefulWidget {
   const PantallaPerfil({super.key});
@@ -33,17 +34,7 @@ class _EstadoPantallaPerfil extends State<PantallaPerfil>
     (controller) => controller.dispose(),
   );
   DateTime? _birthday = appState.birthday;
-  TurnoLaboral? _workShift = _copiaTurno(appState.workShift);
-
-  static TurnoLaboral? _copiaTurno(TurnoLaboral? t) => t == null
-      ? null
-      : TurnoLaboral(
-          description: t.description,
-          weekdays: {...t.weekdays},
-          start: t.start,
-          end: t.end,
-          flexible: t.flexible,
-        );
+  TurnoLaboral? _workShift = appState.workShift?.copiar();
   String _avatar = appState.profileAvatar;
   String? _imagePath = appState.profileImagePath;
 
@@ -68,13 +59,15 @@ class _EstadoPantallaPerfil extends State<PantallaPerfil>
   }
 
   Future<void> _pickImage() async {
-    final image = await ImagePicker().pickImage(
-      source: ImageSource.gallery,
-      maxWidth: 800,
-      imageQuality: 85,
+    final res = await CamaraSeguraService.instance.elegirFoto(
+      ImageSource.gallery,
     );
-    if (image == null || !mounted) return;
-    setState(() => _imagePath = image.path);
+    if (!mounted) return;
+    if (res.ok) {
+      setState(() => _imagePath = res.path);
+    } else if (res.mensajeError != null) {
+      showNotice(res.mensajeError!, color: kRed);
+    }
   }
 
   void _save() {
@@ -84,12 +77,9 @@ class _EstadoPantallaPerfil extends State<PantallaPerfil>
       return;
     }
     final turno = _workShift;
-    if (turno != null &&
-        turno.start != null &&
-        turno.end != null &&
-        !HorarioTurnoHelper.rangoValido(turno.start!, turno.end!)) {
+    if (turno != null && !turno.todosLosHorariosValidos()) {
       showNotice(
-        'La hora de salida del turno debe ser después de la entrada.',
+        'En todos tus días laborales, la hora de salida debe ser después de la entrada.',
         color: kRed,
       );
       return;
@@ -109,87 +99,10 @@ class _EstadoPantallaPerfil extends State<PantallaPerfil>
     showNotice('Tu perfil se guardó correctamente.');
   }
 
-  static const _diasCortos = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
-
-  /// Días de la semana (abreviaturas claras SENADIS) y selector moderno de
-  /// horario del turno fijo sin reloj analógico confuso.
-  Widget _editorTurno(TurnoLaboral shift) {
-    final inicio = shift.start ?? const TimeOfDay(hour: 9, minute: 0);
-    final fin = shift.end ?? const TimeOfDay(hour: 13, minute: 0);
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              const Expanded(
-                child: NoSplitText(
-                  '¿Qué días trabajas?',
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
-                ),
-              ),
-              TextButton(
-                onPressed: () {
-                  HapticFeedback.selectionClick();
-                  setState(() {
-                    shift.weekdays
-                      ..clear()
-                      ..addAll(const [1, 2, 3, 4, 5]);
-                  });
-                },
-                child: const Text(
-                  'Lun a Vie',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (var day = 1; day <= 7; day++)
-                FilterChip(
-                  label: Text(
-                    _diasCortos[day - 1],
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  tooltip: weekdayNames[day - 1],
-                  selected: shift.weekdays.contains(day),
-                  selectedColor: kGreen.withValues(alpha: 0.28),
-                  onSelected: (on) {
-                    HapticFeedback.selectionClick();
-                    setState(
-                      () => on
-                          ? shift.weekdays.add(day)
-                          : shift.weekdays.remove(day),
-                    );
-                  },
-                ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          SelectorHorarioTurnoSenadis(
-            inicio: inicio,
-            fin: fin,
-            colorAcento: kGreen,
-            onCambiar: (nuevoInicio, nuevoFin) {
-              setState(() {
-                shift.start = nuevoInicio;
-                shift.end = nuevoFin;
-              });
-            },
-          ),
-        ],
-      ),
-    );
-  }
+  Widget _editorTurno(TurnoLaboral shift) => EditorTurnoSemanal(
+    shift: shift,
+    alCambiar: () => setState(() {}),
+  );
 
   Future<void> _mostrarPopupContactosApoyo() async {
     HapticFeedback.selectionClick();
@@ -247,11 +160,17 @@ class _EstadoPantallaPerfil extends State<PantallaPerfil>
 
   Widget _avatarPreview() {
     final imagePath = _imagePath;
+    final existe = imagePath != null && File(imagePath).existsSync();
     return CircleAvatar(
       radius: 62,
       backgroundColor: kBlue.withValues(alpha: 0.15),
-      backgroundImage: imagePath == null ? null : FileImage(File(imagePath)),
-      child: imagePath == null
+      backgroundImage: existe ? ResizeImage(FileImage(File(imagePath)), width: 256) : null,
+      onBackgroundImageError: existe
+          ? (_, _) {
+              if (mounted) setState(() => _imagePath = null);
+            }
+          : null,
+      child: !existe
           ? Text(_avatar, style: const TextStyle(fontSize: 64))
           : null,
     );

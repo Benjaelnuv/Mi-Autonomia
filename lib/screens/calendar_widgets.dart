@@ -45,6 +45,151 @@ class _TarjetaEventoGlobal extends StatelessWidget {
   }
 }
 
+class _TarjetaEventoCumpleanos extends StatelessWidget {
+  const _TarjetaEventoCumpleanos({
+    required this.nombre,
+    required this.nacimiento,
+    required this.fechaSeleccionada,
+    required this.esHoy,
+    required this.onCelebrar,
+  });
+
+  final String? nombre;
+  final DateTime nacimiento;
+  final DateTime fechaSeleccionada;
+  final bool esHoy;
+  final VoidCallback onCelebrar;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final edad = edadEnFecha(nacimiento, fechaSeleccionada);
+    final titulo = tituloCumpleanos(nombre: nombre, esHoy: esHoy);
+    final mensaje = mensajeCumpleanosMotivacional(
+      nombre: nombre,
+      edad: edad,
+      esHoy: esHoy,
+    );
+    final textoVoz = mensajeVozCumpleanos(
+      nombre: nombre,
+      edad: edad,
+      esHoy: esHoy,
+    );
+
+    return Card(
+      key: const Key('calendario_tarjeta_cumpleanos'),
+      color: isDark ? const Color(0xFF3B1328) : const Color(0xFFFDF2F8),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: const BorderSide(color: kColorCumpleanos, width: 2),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const CircleAvatar(
+                  radius: 24,
+                  backgroundColor: kColorCumpleanos,
+                  child: Icon(
+                    Icons.cake_rounded,
+                    color: Colors.white,
+                    size: 28,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      NoSplitText(
+                        titulo,
+                        style: TextStyle(
+                          fontSize: 19,
+                          fontWeight: FontWeight.w900,
+                          color: contentColor(context),
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      NoSplitText(
+                        edad != null
+                            ? (esHoy
+                                  ? 'Celebras tus $edad años'
+                                  : 'Cumples $edad años')
+                            : 'Evento especial del año',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: isDark
+                              ? const Color(0xFFF9A8D4)
+                              : const Color(0xFF9D174D),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            NoSplitText(
+              mensaje,
+              style: TextStyle(
+                fontSize: 16,
+                height: 1.35,
+                fontWeight: FontWeight.w600,
+                color: contentColor(context),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                FilledButton.icon(
+                  key: const Key('calendario_cumpleanos_celebrar'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: kColorCumpleanos,
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size(48, 48),
+                  ),
+                  onPressed: () {
+                    HapticFeedback.selectionClick();
+                    onCelebrar();
+                  },
+                  icon: const Icon(Icons.celebration_rounded),
+                  label: const Text(
+                    'Abrir celebración',
+                    style: TextStyle(fontWeight: FontWeight.w900),
+                  ),
+                ),
+                OutlinedButton.icon(
+                  key: const Key('calendario_cumpleanos_escuchar'),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                    side: const BorderSide(color: kColorCumpleanos, width: 1.5),
+                  ),
+                  onPressed: () {
+                    HapticFeedback.selectionClick();
+                    TtsService.instancia.hablar(textoVoz);
+                  },
+                  icon: const Icon(Icons.volume_up_rounded),
+                  label: const Text(
+                    'Escuchar',
+                    style: TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 String _diasTurnoFijo(Set<int> weekdays) {
   final ordenados = weekdays.toList()..sort();
   if (ordenados.length == 5 &&
@@ -69,6 +214,28 @@ String _rangoHoras(BuildContext context, TimeOfDay? start, TimeOfDay? end) {
   if (end == null) return 'Desde las ${start!.format(context)}';
   if (start == null) return 'Hasta las ${end.format(context)}';
   return '${start.format(context)} a ${end.format(context)}';
+}
+
+String _resumenTurnoSemanal(BuildContext context, TurnoLaboral shift) {
+  final ordenados = shift.weekdays.toList()..sort();
+  if (ordenados.isEmpty) {
+    return 'Horario semanal: elige tus días en Mi perfil';
+  }
+  if (!shift.tieneHorariosDistintos) {
+    final primero = ordenados.first;
+    return 'Horario semanal (${_diasTurnoFijo(shift.weekdays)}): '
+        '${_rangoHoras(context, shift.inicioParaDia(primero), shift.finParaDia(primero))}';
+  }
+  const cortos = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+  final tramos = [
+    for (final d in ordenados)
+      if (d >= 1 && d <= 7)
+        '${cortos[d - 1]} '
+            '${shift.inicioParaDia(d) != null ? HorarioTurnoHelper.formato24h(shift.inicioParaDia(d)!) : '?'}'
+            '–'
+            '${shift.finParaDia(d) != null ? HorarioTurnoHelper.formato24h(shift.finParaDia(d)!) : '?'}',
+  ];
+  return 'Horario semanal: ${tramos.join(' · ')}';
 }
 
 class _TarjetaTurno extends StatelessWidget {
@@ -309,6 +476,7 @@ class _DiaCalendario extends StatelessWidget {
     required this.hasShift,
     required this.hasCoveredShift,
     required this.hasEvent,
+    this.isBirthday = false,
     required this.onTap,
   });
 
@@ -319,6 +487,7 @@ class _DiaCalendario extends StatelessWidget {
   final bool hasShift;
   final bool hasCoveredShift;
   final bool hasEvent;
+  final bool isBirthday;
   final VoidCallback onTap;
 
   @override
@@ -328,6 +497,7 @@ class _DiaCalendario extends StatelessWidget {
     label: [
       '${date.day} de ${monthNames[date.month - 1]}',
       if (today) 'hoy',
+      if (isBirthday) 'tu cumpleaños',
       if (hasCoveredShift) 'tiene turno cubierto',
       if (hasShift) 'tiene turno único',
       if (hasFixedShift) 'tiene horario semanal',
@@ -341,7 +511,9 @@ class _DiaCalendario extends StatelessWidget {
           shape: BoxShape.circle,
           color: selected
               ? kBlue
-              : (hasFixedShift ? kGreen.withValues(alpha: 0.13) : null),
+              : (isBirthday
+                    ? kColorCumpleanos.withValues(alpha: 0.16)
+                    : (hasFixedShift ? kGreen.withValues(alpha: 0.13) : null)),
           border: today ? Border.all(color: kYellow, width: 3) : null,
         ),
         child: Stack(
@@ -361,7 +533,17 @@ class _DiaCalendario extends StatelessWidget {
                 ),
               ),
             ),
-            if (hasShift || hasCoveredShift || hasEvent)
+            if (isBirthday)
+              Positioned(
+                top: 2,
+                right: 2,
+                child: Icon(
+                  Icons.cake_rounded,
+                  size: 11,
+                  color: selected ? Colors.white : kColorCumpleanos,
+                ),
+              ),
+            if (hasShift || hasCoveredShift || hasEvent || isBirthday)
               Positioned(
                 bottom: 3,
                 child: Row(
@@ -369,7 +551,7 @@ class _DiaCalendario extends StatelessWidget {
                   children: [
                     if (hasShift)
                       _Punto(color: selected ? Colors.white : kGreen, size: 6),
-                    if (hasShift && (hasCoveredShift || hasEvent))
+                    if (hasShift && (hasCoveredShift || hasEvent || isBirthday))
                       const SizedBox(width: 2),
                     if (hasCoveredShift)
                       _Punto(
@@ -378,12 +560,19 @@ class _DiaCalendario extends StatelessWidget {
                             : const Color(0xFF0369A1),
                         size: 6,
                       ),
-                    if (hasCoveredShift && hasEvent) const SizedBox(width: 2),
+                    if (hasCoveredShift && (hasEvent || isBirthday))
+                      const SizedBox(width: 2),
                     if (hasEvent)
                       _Punto(
                         color: selected
                             ? Colors.white.withValues(alpha: 0.75)
                             : kRed,
+                        size: 6,
+                      ),
+                    if (hasEvent && isBirthday) const SizedBox(width: 2),
+                    if (isBirthday)
+                      _Punto(
+                        color: selected ? Colors.white : kColorCumpleanos,
                         size: 6,
                       ),
                   ],

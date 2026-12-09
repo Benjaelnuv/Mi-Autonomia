@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme.dart';
+import '../../services/voz/limpiador_habla_disfluente.dart';
+import '../../services/voz/parser_numeros_es.dart';
 
 /// Acción ejecutable detectada desde una frase por voz o texto en el Asistente.
 /// Siempre requiere confirmación explícita en 1 toque antes de modificar datos.
@@ -127,12 +129,22 @@ String _normalizarTexto(String texto) => texto
     .replaceAll('ú', 'u');
 
 int? _parsearMonto(String texto) {
-  final match = RegExp(r'\b(\d{1,3}(?:\.\d{3})+|\d{2,7})\b').firstMatch(texto);
-  if (match == null) return null;
-  final limpio = match.group(1)!.replaceAll('.', '');
-  final valor = int.tryParse(limpio);
+  final valor = extraerNumeroEspanol(texto);
   if (valor == null || valor <= 0) return null;
   return valor;
+}
+
+int _extraerVasos(String norm) {
+  final numMatch = RegExp(r'\b([1-5])\s+vasos?\b').firstMatch(norm);
+  if (numMatch != null) {
+    return (int.tryParse(numMatch.group(1)!) ?? 1).clamp(1, 5);
+  }
+  const mapa = {'un': 1, 'uno': 1, 'dos': 2, 'tres': 3, 'cuatro': 4, 'cinco': 5};
+  final wordMatch = RegExp(r'\b(un|uno|dos|tres|cuatro|cinco)\s+vasos?\b').firstMatch(norm);
+  if (wordMatch != null) {
+    return mapa[wordMatch.group(1)!] ?? 1;
+  }
+  return 1;
 }
 
 TimeOfDay? _extraerHora(String texto) {
@@ -156,7 +168,7 @@ String _capitalizar(String s) {
 /// Detecta si la frase del usuario pide ejecutar una acción directa en la app.
 /// Devuelve `null` para preguntas informativas normales.
 AccionAsistente? detectarAccionAsistente(String entrada) {
-  final original = entrada.trim();
+  final original = limpiarHablaDisfluente(entrada);
   if (original.isEmpty) return null;
   final norm = _normalizarTexto(original);
 
@@ -176,9 +188,7 @@ AccionAsistente? detectarAccionAsistente(String entrada) {
     r'\b(anota|agrega|registra|pon|tome|bebi|me tome)\b.*\b(agua|vaso|vasos)\b',
   ).hasMatch(norm);
   if (pideAgua) {
-    final cantMatch = RegExp(r'\b([1-5])\s+vasos?\b').firstMatch(norm);
-    final vasos = int.tryParse(cantMatch?.group(1) ?? '1') ?? 1;
-    return AccionAgregarAgua(vasos: vasos.clamp(1, 5));
+    return AccionAgregarAgua(vasos: _extraerVasos(norm));
   }
 
   // 2. Agregar tarea: "agrega tarea comprar pan a las 17:00".
@@ -201,7 +211,7 @@ AccionAsistente? detectarAccionAsistente(String entrada) {
     }
   }
 
-  // 3. Registrar gasto: "gasté 3.000 en colación".
+  // 3. Registrar gasto: "gasté 3.000 en colación", "pagué diez mil pesos en pan".
   final pideGasto = RegExp(
     r'\b(gaste|pague|compre|retire|anota un gasto|registra un gasto)\b',
   ).hasMatch(norm);
@@ -209,7 +219,7 @@ AccionAsistente? detectarAccionAsistente(String entrada) {
     final monto = _parsearMonto(original);
     if (monto != null) {
       final motivoMatch = RegExp(
-        r'\b(?:en|de|por)\s+([^.!?\d][^.!?\n]{1,40})',
+        r'\b(?:en|de|por)\s+(?!pesos?\b|lucas?\b)([^.!?\d][^.!?\n]{1,40})',
         caseSensitive: false,
       ).firstMatch(original);
       final motivo = motivoMatch != null
@@ -219,7 +229,7 @@ AccionAsistente? detectarAccionAsistente(String entrada) {
     }
   }
 
-  // 4. Registrar ingreso: "recibí 20.000 de sueldo".
+  // 4. Registrar ingreso: "recibí 20.000 de sueldo", "me pagaron diez lucas de mesada".
   final pideIngreso = RegExp(
     r'\b(recibi|ingrese|gane|me dieron|me pagaron|anota un ingreso|registra un ingreso)\b',
   ).hasMatch(norm);
@@ -227,7 +237,7 @@ AccionAsistente? detectarAccionAsistente(String entrada) {
     final monto = _parsearMonto(original);
     if (monto != null) {
       final motivoMatch = RegExp(
-        r'\b(?:de|por|en)\s+([^.!?\d][^.!?\n]{1,40})',
+        r'\b(?:de|por|en)\s+(?!pesos?\b|lucas?\b)([^.!?\d][^.!?\n]{1,40})',
         caseSensitive: false,
       ).firstMatch(original);
       final motivo = motivoMatch != null

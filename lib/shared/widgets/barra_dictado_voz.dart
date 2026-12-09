@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/state.dart';
 import '../../core/theme/app_tokens.dart';
+import '../../services/voz/limpiador_habla_disfluente.dart';
 import '../../services/voz/stt_service.dart';
 import '../base/boton_armonioso.dart';
 import '../base/no_split_text.dart';
@@ -55,16 +56,19 @@ class _EstadoBarraDictadoVoz extends State<BarraDictadoVoz> {
   Future<void> _alternar() async {
     if (_escuchando) {
       _timerLimite?.cancel();
-      final texto = _parcial.trim();
-      await _stt.detener();
+      final textoRespaldo = limpiarHablaDisfluente(_parcial.trim());
+      final entregado = await _stt.finalizarYEntregar();
       if (!mounted) return;
-      setState(() {
-        _escuchando = false;
-        _vozActiva = false;
-        _nivel = 0.0;
-        _parcial = '';
-      });
-      if (texto.isNotEmpty) widget.alReconocer(texto);
+      if (_escuchando) {
+        setState(() {
+          _escuchando = false;
+          _vozActiva = false;
+          _nivel = 0.0;
+          _parcial = '';
+        });
+        final elegido = entregado.isNotEmpty ? entregado : textoRespaldo;
+        if (elegido.isNotEmpty) widget.alReconocer(elegido);
+      }
       return;
     }
 
@@ -81,6 +85,7 @@ class _EstadoBarraDictadoVoz extends State<BarraDictadoVoz> {
       (texto) {
         _timerLimite?.cancel();
         if (!mounted) return;
+        final limpio = limpiarHablaDisfluente(texto);
         setState(() {
           _escuchando = false;
           _vozActiva = false;
@@ -88,11 +93,12 @@ class _EstadoBarraDictadoVoz extends State<BarraDictadoVoz> {
           _parcial = '';
           _aviso = null;
         });
-        widget.alReconocer(texto);
+        if (limpio.isNotEmpty) widget.alReconocer(limpio);
       },
       onPartial: (parcial) {
         if (!mounted || !_escuchando) return;
-        if (parcial != _parcial) setState(() => _parcial = parcial);
+        final limpio = limpiarHablaDisfluente(parcial);
+        if (limpio != _parcial) setState(() => _parcial = limpio);
       },
       onActividadVoz: (hablando, nivel) {
         if (!mounted || !_escuchando) return;
@@ -120,9 +126,9 @@ class _EstadoBarraDictadoVoz extends State<BarraDictadoVoz> {
     if (!mounted) return;
     if (ok) {
       _timerLimite?.cancel();
-      _timerLimite = Timer(const Duration(seconds: 26), () {
+      _timerLimite = Timer(const Duration(seconds: 60), () {
         if (!mounted || !_escuchando) return;
-        unawaited(_stt.detener());
+        unawaited(_stt.finalizarYEntregar());
         setState(() {
           _escuchando = false;
           _vozActiva = false;
@@ -153,7 +159,11 @@ class _EstadoBarraDictadoVoz extends State<BarraDictadoVoz> {
       children: [
         BotonArmonioso(
           key: const Key('dictado_voz_btn'),
-          texto: _escuchando ? 'Escuchando… toca para parar' : widget.etiqueta,
+          texto: _escuchando
+              ? (_parcial.isNotEmpty
+                    ? 'Listo · Usar lo que dije'
+                    : 'Escuchando… toca para parar')
+              : widget.etiqueta,
           icono: _escuchando ? Icons.stop_rounded : Icons.mic_rounded,
           color: _escuchando ? AppTokens.rojo : widget.colorAcento,
           variante: _escuchando
@@ -192,7 +202,9 @@ class _EstadoBarraDictadoVoz extends State<BarraDictadoVoz> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: NoSplitText(
-                        _vozActiva ? 'Te estoy escuchando…' : 'Habla cuando quieras…',
+                        _vozActiva
+                            ? 'Te estoy escuchando…'
+                            : 'Habla con calma, te espero…',
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w800,

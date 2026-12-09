@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../services/voz/tts_service.dart';
 
+import '../features/juegos/pantalla_camino_numeros.dart';
+import '../features/juegos/pantalla_rompecabezas.dart';
 import '../features/pictogramas/catalogo_pictogramas.dart';
 import '../features/pictogramas/pantalla_auxilio_sos.dart';
 import '../features/pictogramas/pantalla_guia_viaje.dart';
