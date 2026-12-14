@@ -121,7 +121,7 @@ Mi_Autonomia_Kirksaso/
 ## Ingeniería, accesibilidad y calidad
 
 - **Estándar verificable:** pruebas automatizadas de no desborde en anchos de `320 dp`, `360 dp` y `412 dp` escalando tipografía desde `1.0x` hasta `2.0x`.
-- **Calidad estática y funcional:** `flutter analyze` con **0 problemas** y **597 / 597 pruebas aprobadas**, incluyendo validación estructural `RemoteViews` de los layouts Android.
+- **Calidad estática y funcional:** `flutter analyze` con **0 problemas** y **597 / 597 pruebas aprobadas** (batería unitaria, de widgets, caja negra en `320–412 dp` y validación estructural `RemoteViews`, generada y ampliada con apoyo de IA bajo criterios propios de validación).
 - **Empaquetado optimizado:** minificación y reducción de recursos con R8 (`android/app/proguard-rules.pro`), compresión de librerías `.so`, filtrado de recursos al español y separación de símbolos de depuración (`~23.8 MB`).
 
 ---
@@ -186,7 +186,7 @@ El instalador final queda en `build/app/outputs/flutter-apk/app-release.apk`.
 
 ## Derechos y titularidad
 
-Los derechos institucionales de uso, distribución, mantenimiento y evolución de **It's My Life — Mi Autonomía** se encuentran otorgados formalmente a la **Corporación Apertura para el Mañana (APM)** junto con la **Universidad San Sebastián (USS — Vinculación con el Medio)** en el marco del proyecto colaborativo VCM. Consulta los términos completos en [`LICENSE`](LICENSE).
+Los derechos institucionales de uso, distribución, mantenimiento y evolución de **It's My Life — Mi Autonomía** se encuentran otorgados formalmente a la **Corporación Apertura para el Mañana (APM)** junto con la **Universidad San Sebastián (USS — Vinculación con el Medio)** en el marco del **Proyecto Colaborativo «Trascender» (ID:5711)**. Consulta los términos completos en [`LICENSE`](LICENSE).
 
 ---
 
