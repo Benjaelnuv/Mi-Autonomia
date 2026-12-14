@@ -15,7 +15,7 @@
   <img src="https://img.shields.io/badge/Android-ARM64%20%7C%20ARMv7-3DDC84?style=for-the-badge&logo=android&logoColor=black" alt="Android" />
   <img src="https://img.shields.io/badge/Pruebas-597%20aprobadas-1B7A36?style=for-the-badge" alt="597 pruebas aprobadas" />
   <img src="https://img.shields.io/badge/APK%20Release-~23.8%20MB-0369A1?style=for-the-badge" alt="APK ~23.8 MB" />
-  <img src="https://img.shields.io/badge/Derechos-APM%20%26%20USS%20(VCM)-4F46E5?style=for-the-badge" alt="Derechos Corporación Apertura para el Mañana y Universidad San Sebastián" />
+  <img src="https://img.shields.io/badge/Derechos-USS%20(VCM)-4F46E5?style=for-the-badge" alt="Derechos del software Universidad San Sebastián (VCM)" />
 </p>
 
 <p>
@@ -186,10 +186,10 @@ El instalador final queda en `build/app/outputs/flutter-apk/app-release.apk`.
 
 ## Derechos y titularidad
 
-Los derechos institucionales de uso, distribución, mantenimiento y evolución de **It's My Life — Mi Autonomía** se encuentran otorgados formalmente a la **Corporación Apertura para el Mañana (APM)** junto con la **Universidad San Sebastián (USS — Vinculación con el Medio)** en el marco del **Proyecto Colaborativo «Trascender» (ID:5711)**. Consulta los términos completos en [`LICENSE`](LICENSE).
+Los derechos del software **It's My Life — Mi Autonomía** pertenecen exclusivamente a la **Universidad San Sebastián (USS — Vinculación con el Medio)** en el marco del **Proyecto Colaborativo «Trascender» (ID:5711)**, desarrollado junto a la **Corporación Apertura para el Mañana (APM)** como contraparte colaboradora y comunidad beneficiaria. Consulta los términos completos en [`LICENSE`](LICENSE).
 
 ---
 
 <div align="center">
-  <sub>© 2026 Corporación Apertura para el Mañana (APM) · Universidad San Sebastián (USS) — Vinculación con el Medio · Accesibilidad cognitiva, autonomía y trato digno</sub>
+  <sub>© 2026 Universidad San Sebastián (USS) — Vinculación con el Medio · En colaboración con Corporación Apertura para el Mañana (APM) · Accesibilidad cognitiva, autonomía y trato digno</sub>
 </div>
